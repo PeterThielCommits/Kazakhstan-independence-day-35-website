@@ -42,8 +42,13 @@
 
   // Реперлердің экрандағы нүктелері (stage координатасында): 3D проекциясынан немесе SVG-нүктелерден
   function anchorPoints(s) {
-    if (R && R.active) return R.points();
     var o = {};
+    if (R && R.active) {
+      var v = $('.view', stage).getBoundingClientRect(), p = R.points();
+      var dx = v.left - s.left, dy = v.top - s.top;
+      Object.keys(p).forEach(function (k) { o[k] = { x: p[k].x + dx, y: p[k].y + dy, bx: p[k].bx + dx, by: p[k].by + dy, vis: p[k].vis }; });
+      return o;
+    }
     $$('.anchor', plane).forEach(function (el) {
       var r = el.getBoundingClientRect();
       o[el.getAttribute('data-y')] = { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top };
@@ -56,7 +61,7 @@
     if (!wide.matches) {
       if (stage.classList.contains('is-placed')) {
         stage.classList.remove('is-placed');
-        bmItems.forEach(function (li) { li.style.left = li.style.top = ''; li.removeAttribute('data-side'); li._w = 0; });
+        bmItems.forEach(function (li) { li.style.left = li.style.top = ''; li.removeAttribute('data-side'); li.classList.remove('is-hidden'); li._w = 0; });
       }
       return;
     }
@@ -64,13 +69,21 @@
     var s = stage.getBoundingClientRect();
     var pts = anchorPoints(s);
     // Реперлердің өз нүктелері де жазудың астында қалмауы керек
-    var placed = Object.keys(pts).map(function (k) {
-      return { l: pts[k].x - 9, r: pts[k].x + 9, t: pts[k].y - 9, b: pts[k].y + 9 };
+    var placed = Object.keys(pts).filter(function (k) { return pts[k].vis !== false; }).map(function (k) {
+      var q = pts[k], bx = q.bx == null ? q.x : q.bx, by = q.by == null ? q.y : q.by;
+      // репердің басы мен тірегі (басынан жердегі негізіне дейін)
+      return { l: Math.min(q.x, bx) - 9, r: Math.max(q.x, bx) + 9, t: Math.min(q.y, by) - 9, b: Math.max(q.y, by) + 9 };
     });
+    // Басқару түймелерінің үстіне жазу шықпасын
+    var ctl = $('.r3d-ctl', stage);
+    if (ctl && ctl.offsetWidth) {
+      var c = ctl.getBoundingClientRect();
+      placed.push({ l: c.left - s.left - 6, r: c.right - s.left + 6, t: c.top - s.top - 6, b: c.bottom - s.top + 6 });
+    }
     // Қай жақта басқа жазумен қабаттасу аз болса, жазу сол жаққа қойылады
-    function cost(b, order) {
+    function cost(b, order, others) {
       var sum = 0;
-      placed.forEach(function (p) {
+      placed.concat(others).forEach(function (p) {
         var w = Math.min(b.r, p.r) - Math.max(b.l, p.l) + 6;
         var h = Math.min(b.b, p.b) - Math.max(b.t, p.t) + 6;
         if (w > 0 && h > 0) sum += w * h;
@@ -78,31 +91,43 @@
       var outside = Math.max(0, -b.l) + Math.max(0, b.r - s.width) + Math.max(0, -b.t) + Math.max(0, b.b - s.height);
       return sum + outside * 100 + order; // тең жағдайда үсті, сосын асты
     }
+    var labels = [];
     bmItems.forEach(function (li) {
       var a = $('.bm', li);
       var p = pts[a.getAttribute('data-y')];
       if (!p) return;
+      // Рельефтің артында қалған не кадрдан шыққан репердің жазуы уақытша жасырылады
+      li.classList.toggle('is-hidden', p.vis === false);
+      if (p.vis === false) return;
       li.style.left = p.x + 'px';
       li.style.top = p.y + 'px';
       if (force || !li._w) { li._w = a.offsetWidth; li._h = a.offsetHeight; }
       var w = li._w, h = li._h, gap = 14, x = p.x, y = p.y;
-      var sides = {
+      labels.push({ li: li, prev: li.getAttribute('data-side'), sides: {
         above: { l: x - w / 2, r: x + w / 2, t: y - gap - h, b: y - gap },
         below: { l: x - w / 2, r: x + w / 2, t: y + gap, b: y + gap + h },
         right: { l: x + gap, r: x + gap + w, t: y - h / 2, b: y + h / 2 },
-        left: { l: x - gap - w, r: x - gap, t: y - h / 2, b: y + h / 2 }
-      };
-      var best = 'above', bestCost = Infinity, costs = {};
-      Object.keys(sides).forEach(function (k, i) {
-        costs[k] = cost(sides[k], i);
-        if (costs[k] < bestCost) { bestCost = costs[k]; best = k; }
-      });
-      var prev = li.getAttribute('data-side');
-      // Камера айналғанда жазу секіріп жүрмеуі үшін: бұрынғы жақ айтарлықтай нашар болмаса, сол қалады
-      if (!force && prev && costs[prev] <= bestCost + 60) best = prev;
-      if (best !== prev) li.setAttribute('data-side', best);
-      placed.push(sides[best]);
+        left: { l: x - gap - w, r: x - gap, t: y - h / 2, b: y + h / 2 },
+        ne: { l: x - 14, r: x - 14 + w, t: y - gap - h, b: y - gap },
+        nw: { l: x + 14 - w, r: x + 14, t: y - gap - h, b: y - gap }
+      } });
     });
+    // Алдымен кезекпен, сосын екі рет қайта қарау: әр жазу қалғандарының соңғы орнына қарап жақ таңдайды
+    for (var pass = 0; pass < 3; pass++) {
+      labels.forEach(function (L, n) {
+        var others = labels.filter(function (o, m) { return m !== n && o.side && (pass || m < n); })
+          .map(function (o) { return o.sides[o.side]; });
+        var best = 'above', bestCost = Infinity, costs = {};
+        Object.keys(L.sides).forEach(function (k, i) {
+          costs[k] = cost(L.sides[k], i, others);
+          if (costs[k] < bestCost) { bestCost = costs[k]; best = k; }
+        });
+        // Камера айналғанда жазу секіріп жүрмеуі үшін: бұрынғы жақ айтарлықтай нашар болмаса, сол қалады
+        if (!force && L.prev && costs[L.prev] <= bestCost + 60) best = L.prev;
+        L.side = best;
+      });
+    }
+    labels.forEach(function (L) { if (L.side !== L.prev) L.li.setAttribute('data-side', L.side); });
   }
 
   placeBenchmarks(true);
