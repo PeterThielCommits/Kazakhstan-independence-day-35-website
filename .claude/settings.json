@@ -1,4 +1,13 @@
 {
+  "enabledPlugins": {
+    "ponytail@ponytail": true,
+    "impeccable@impeccable": true,
+    "agent-skills@addy-agent-skills": true,
+    "hyperframes@hyperframes": true,
+    "gstack@gstack": true,
+    "ffmpeg-skill@ffmpeg-skill": true,
+    "claude-mem@thedotmack": true
+  },
   "extraKnownMarketplaces": {
     "ponytail": {
       "source": {
@@ -42,14 +51,5 @@
         "repo": "thedotmack/claude-mem"
       }
     }
-  },
-  "enabledPlugins": {
-    "ponytail@ponytail": true,
-    "impeccable@impeccable": true,
-    "agent-skills@addy-agent-skills": true,
-    "hyperframes@hyperframes": true,
-    "gstack@gstack": true,
-    "ffmpeg-skill@ffmpeg-skill": true,
-    "claude-mem@thedotmack": true
   }
 }
