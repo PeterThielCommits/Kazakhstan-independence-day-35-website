@@ -717,10 +717,24 @@ button { cursor: pointer; }
 }
 
 /* Карта парақтары (кезеңдер) */
-.sheet { border-bottom: 1px solid var(--line-2); }
-.sheet--p1 { background: var(--p1); } .sheet--p2 { background: var(--p2); }
-.sheet--p3 { background: var(--p3); } .sheet--p4 { background: var(--p4); }
-.sheet--p5 { background: var(--p5); }
+.sheet { position: relative; border-bottom: 1px solid var(--line-2); background: var(--tint); }
+.sheet--p1 { --tint: var(--p1); } .sheet--p2 { --tint: var(--p2); }
+.sheet--p3 { --tint: var(--p3); } .sheet--p4 { --tint: var(--p4); }
+.sheet--p5 { --tint: var(--p5); }
+/* Карта парағының қос жиек сызығы: сыртқы жіңішке, ішкі қалың */
+@media (min-width: 768px) {
+  .sheet::before {
+    content: "";
+    position: absolute;
+    top: 1rem; bottom: 1rem;
+    left: calc((100% - min(100%, var(--wrap) + 2 * var(--gutter))) / 2 + var(--gutter) / 2);
+    right: calc((100% - min(100%, var(--wrap) + 2 * var(--gutter))) / 2 + var(--gutter) / 2);
+    border: 1px solid var(--contour);
+    box-shadow: inset 0 0 0 4px var(--tint), inset 0 0 0 6px var(--contour);
+    opacity: .55;
+    pointer-events: none;
+  }
+}
 .sheet__inner, .sheet__body {
   max-width: calc(var(--wrap) + 2 * var(--gutter));
   margin-inline: auto;
@@ -1109,7 +1123,7 @@ button { cursor: pointer; }
 
 @media print {
   .hdr, .rn-wrap, .controls, .hero__stage, .ruler, .here__links, .ftr__top { display: none !important; }
-  .sheet { background: none; }
+  .sheet { --tint: #fff; }
 }
 
 .nojs-only { padding: 1rem 1.25rem; border: 1px solid var(--line-2); background: var(--paper-2); }
