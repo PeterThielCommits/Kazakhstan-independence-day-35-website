@@ -977,6 +977,8 @@ button { cursor: pointer; }
 .q__opt.is-wrong::after { content: "қате"; color: var(--survey); }
 .q--done .q__opt { cursor: default; }
 .q__opt { flex-wrap: wrap; row-gap: 0; }
+.q__check { margin-top: 1rem; min-height: 2.75rem; padding-block: .375rem; }
+.q--done .q__check { display: none; }
 .q__fb { margin-top: .75rem; font-size: 1rem; }
 .q__fb:empty { display: none; }
 .q__fb b { font-family: var(--f-display); }

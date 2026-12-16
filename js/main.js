@@ -300,10 +300,14 @@
 
   form.hidden = false;
   form.addEventListener('submit', function (e) { e.preventDefault(); });
-  form.addEventListener('change', function (e) {
-    var input = e.target;
-    var q = input.closest('.q');
-    if (!q || q.classList.contains('q--done')) return;
+  // Жауап «Тексеру» түймесімен ғана қабылданады: радиотүймелерде көрсеткі пернесі таңдауды бірден өзгертеді
+  form.addEventListener('click', function (e) {
+    var btn = e.target.closest('.q__check');
+    if (!btn) return;
+    var q = btn.closest('.q');
+    if (q.classList.contains('q--done')) return;
+    var input = $('input:checked', q);
+    if (!input) { $('.q__fb', q).textContent = 'Алдымен жауапты таңдаңыз.'; return; }
     var answer = q.getAttribute('data-answer');
     var right = input.value === answer;
     q.classList.add('q--done');
@@ -314,6 +318,7 @@
       r.disabled = r !== input;
     });
     feedback(q, right);
+    input.focus(); // түйме жасырылады, фокус сұрақтың ішінде қалады
 
     var done = qs.filter(function (x) { return x.classList.contains('q--done'); });
     if (done.length === qs.length) {
