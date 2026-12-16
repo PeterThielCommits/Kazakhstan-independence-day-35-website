@@ -283,7 +283,16 @@ button { cursor: pointer; }
   align-items: center;
 }
 @media (min-width: 1024px) {
-  .hero__inner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .hero__text {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: clamp(2rem, 5vw, 5rem);
+    align-items: end;
+  }
+  .hero__title { grid-column: 1; grid-row: 1; }
+  .hero__years { grid-column: 1; grid-row: 2; }
+  .hero__lead { grid-column: 2; grid-row: 1; margin-top: 0; }
+  .hero__text .btn { grid-column: 2; grid-row: 2; justify-self: start; align-self: center; margin-top: 0; }
 }
 .hero__title {
   font-size: clamp(2.25rem, 1.2rem + 4.2vw, 5rem);
@@ -367,10 +376,11 @@ button { cursor: pointer; }
 .ruler__end { align-self: flex-end; padding-bottom: 0; margin-bottom: 1.125rem; color: var(--hydro); }
 
 /* Рельеф: үш өлшемді кенеп (WebGL) және оның қосалқы SVG көрінісі */
-.hero__fig { margin: 0; }
+.hero__fig { margin: 0 calc(50% - 50vw); } /* экранның толық енімен; .hero артығын қияды */
 .hero__stage { position: relative; }
-.view { position: relative; aspect-ratio: 3 / 2; }
-@media (min-width: 1024px) { .view { aspect-ratio: 4 / 3; } }
+.view { position: relative; height: clamp(340px, 92vw, 520px); container-type: size; }
+@media (min-width: 768px) { .view { height: clamp(460px, 66vw, 720px); } }
+@media (min-width: 1024px) { .view { height: clamp(540px, 74vh, 900px); } }
 .relief3d {
   display: none;
   position: absolute;
@@ -384,8 +394,11 @@ button { cursor: pointer; }
 .is-3d .plane { display: none; }
 .plane {
   position: absolute;
-  left: 7%; right: 7%;
-  top: 0;
+  left: 0; right: 0;
+  margin-inline: auto;
+  width: 86%;
+  width: min(86cqw, 145cqh);
+  top: 4%;
   aspect-ratio: 8 / 5;
   transform-origin: 50% 55%;
   transform: perspective(1400px) rotateX(52deg) rotateZ(-10deg);
@@ -420,13 +433,43 @@ button { cursor: pointer; }
   box-shadow: 0 0 0 1.5px var(--paper);
 }
 .hero__cap {
-  margin-top: .75rem;
+  margin: .75rem 0 0 max(var(--gutter), calc(50% - var(--wrap) / 2));
+  margin-right: var(--gutter);
   font-family: var(--f-label);
   font-size: .9375rem;
   line-height: 1.35;
   color: var(--ink-2);
-  max-width: 36rem;
+  max-width: 46rem;
 }
+
+/* Рельефті басқару түймелері (тек 3D режимінде) */
+.r3d-ctl {
+  display: none;
+  position: absolute;
+  right: max(var(--gutter), calc(50% - var(--wrap) / 2));
+  bottom: 1rem;
+  z-index: 2;
+  gap: .25rem;
+}
+.is-3d .r3d-ctl { display: flex; }
+/* Басқару туралы сөйлем тек 3D режимде (SVG нұсқасын айналдыруға болмайды) */
+.hero__stage:not(.is-3d) + .hero__cap .cap-3d { display: none; }
+.r3d-btn {
+  display: grid;
+  place-items: center;
+  width: 2.75rem; height: 2.75rem;
+  padding: 0;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 6px 14px -8px rgba(14, 34, 49, .5);
+  transition: background-color .2s, color .2s;
+}
+.r3d-btn[data-act="in"], .r3d-btn[data-act="reset"] { margin-left: .5rem; }
+.r3d-btn svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.r3d-btn:hover { background: var(--ink); color: var(--paper); }
 
 /* Реперлер: әдепкі — чиптер қатары */
 .bms {
@@ -460,14 +503,17 @@ button { cursor: pointer; }
 /* Реперлер JS орналастырмаған кезде (JS жоқ немесе мобильді) — рельеф астында чиптер қатары */
 .hero__stage:not(.is-placed) { display: flex; flex-direction: column; gap: 1rem; }
 @media (max-width: 767px) {
-  .view { aspect-ratio: 5 / 4; }
   .plane {
-    left: 6%; right: 6%; top: 6%;
+    width: 88%; top: 8%;
     transform: perspective(900px) rotateX(35deg) rotateZ(-8deg);
   }
 }
 .hero__stage.is-placed .bms { position: absolute; inset: 0; pointer-events: none; }
-.hero__stage.is-placed .bms li { position: absolute; left: 0; top: 0; }
+.hero__stage.is-placed .bms li { position: absolute; left: 0; top: 0; transition: opacity .2s; }
+/* Рельефтің артында қалған репер: жазу көрінбейді, бірақ пернетақтамен әлі де қолжетімді */
+.hero__stage.is-placed .bms li.is-hidden { opacity: 0; }
+.hero__stage.is-placed .bms li.is-hidden .bm { pointer-events: none; }
+.hero__stage.is-placed .bms li.is-hidden:focus-within { opacity: 1; }
 .hero__stage.is-placed .bm {
   position: absolute;
   left: 0; bottom: 14px;
@@ -483,6 +529,11 @@ button { cursor: pointer; }
   margin-left: -.75px;
   background: var(--ink);
 }
+/* Қиғаш жақтар: жазу тірекке бір шетімен ілінеді (жазулар тығыз тұрғанда) */
+.hero__stage.is-placed li[data-side="ne"] .bm { transform: translateX(-14px); }
+.hero__stage.is-placed li[data-side="nw"] .bm { transform: translateX(calc(14px - 100%)); }
+.hero__stage.is-placed li[data-side="ne"] .bm::after { left: 14px; }
+.hero__stage.is-placed li[data-side="nw"] .bm::after { left: auto; right: 14px; margin: 0 -.75px 0 0; }
 .hero__stage.is-placed li[data-side="below"] .bm { bottom: auto; top: 14px; }
 .hero__stage.is-placed li[data-side="below"] .bm::after { top: auto; bottom: 100%; }
 .hero__stage.is-placed li[data-side="right"] .bm,
@@ -493,9 +544,6 @@ button { cursor: pointer; }
 .hero__stage.is-placed li[data-side="left"] .bm::after { top: 50%; width: 13px; height: 1.5px; margin: -.75px 0 0; }
 .hero__stage.is-placed li[data-side="right"] .bm::after { left: auto; right: 100%; }
 .hero__stage.is-placed li[data-side="left"] .bm::after { left: 100%; }
-@media (max-width: 1023px) {
-  .hero__stage.is-placed .plane { top: -9%; }
-}
 
 /* Қону анимациясы (JS тек қозғалыс шектелмегенде қосады) */
 .is-landing .plane { animation: plane-land .9s var(--ease-out) both; }
