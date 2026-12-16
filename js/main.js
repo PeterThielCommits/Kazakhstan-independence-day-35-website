@@ -203,19 +203,20 @@
     if (el.closest('[hidden]') && el.closest('#shezhire')) clearFilters();
     var det = el.classList.contains('entry') ? $('.entry__more', el) : null;
     if (det) det.open = true;
+    return el;
   }
+  // Барлық id латынша, сондықтан мекенжайды декодтаудың қажеті жоқ (бұзылған %-код қате тудырмайды)
   doc.addEventListener('click', function (e) {
     var a = e.target.closest('a[href^="#"]');
-    if (!a) return;
-    openEntry(decodeURIComponent(a.getAttribute('href').slice(1)));
+    if (a) openEntry(a.getAttribute('href').slice(1));
   });
-  window.addEventListener('hashchange', function () { openEntry(decodeURIComponent(location.hash.slice(1))); });
-  if (location.hash) {
-    var hid = decodeURIComponent(location.hash.slice(1));
-    openEntry(hid);
-    var t = doc.getElementById(hid);
-    if (t) t.scrollIntoView();
+  // «Артқа» батырмасында браузер сүзгі тазаланбай тұрып айналдырады, сондықтан қайта айналдырамыз
+  function openFromHash() {
+    var el = openEntry(location.hash.slice(1));
+    if (el) el.scrollIntoView();
   }
+  window.addEventListener('hashchange', openFromHash);
+  if (location.hash) openFromHash();
 
   /* ---------- Белсенді жыл, кезең және бөлім ---------- */
   var yearLinks = {};
