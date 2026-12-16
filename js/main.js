@@ -304,6 +304,7 @@
       }
       curYear = active;
     }
+    follow(active, line);
 
     var navActive = null;
     navTargets.forEach(function (sec, i) {
@@ -312,6 +313,53 @@
     if ($('#biz-osyndamyz').getBoundingClientRect().top <= hdr.offsetHeight + 96) navActive = null;
     if (navActive !== curNav) { setCurrent(curNav, false); setCurrent(navActive, true); curNav = navActive; }
   }
+  // Шағын карта: шежіре оқылып жатқанда камера рельефтегі жолмен ағымдағы жылға ұшады
+  var mm = $('#minimap'), mmOff = false, mmYear = null;
+  function follow(active, line) {
+    if (!mm || !R || !R.active || !R.follow) return;
+    // Карта үшін оқу сызығы экранның 40%-ында: оқырман қарап отырған жыл
+    var read = window.innerHeight * 0.4;
+    if (active) {
+      active = null;
+      for (var i = 0; i < years.length; i++) {
+        if (years[i].hidden) continue;
+        if (years[i].getBoundingClientRect().top <= read) active = years[i]; else break;
+      }
+    }
+    var card = active && $('.entry', active);
+    var place = null;
+    if (card && !mmOff) {
+      var cr = card.getBoundingClientRect(), left = Math.round(cr.left + Math.min(cr.width, 768) + 32);
+      var w = Math.min(340, window.innerWidth - left - 24);
+      if (w >= 220) place = { left: left, top: line - 24, w: w };
+    }
+    if (!place) {
+      if (!mm.hidden) { R.follow(null); mm.classList.remove('is-on'); mm.hidden = true; mmYear = null; }
+      return;
+    }
+    mm.style.left = place.left + 'px';
+    mm.style.top = place.top + 'px';
+    mm.style.width = place.w + 'px';
+    if (mm.hidden) mm.hidden = false;
+    var y = +active.getAttribute('data-year'), r = active.getBoundingClientRect();
+    var f = Math.max(0, Math.min(1, (read - r.top) / Math.max(1, r.height)));
+    // Кезең тақырыбының мәтіні карта астынан өтіп бара жатса, карта сәл уақытқа жасырылады
+    var mb = place.top + mm.offsetHeight, covers = $$('.sheet__head').some(function (h) {
+      var hr = h.getBoundingClientRect();
+      return hr.bottom > place.top && hr.top < mb;
+    });
+    mm.classList.toggle('is-on', !covers);
+    R.follow(Math.min(1, (y - 1991 + f) / 35));
+    if (y !== mmYear) {
+      mmYear = y;
+      $('.minimap__yv', mm).textContent = y;
+      $('.minimap__yn', mm).textContent = $('.sheet__title', active.closest('.sheet')).lastChild.textContent.trim();
+    }
+  }
+  if (mm) $('.minimap__x', mm).addEventListener('click', function () {
+    mmOff = true; R.follow(null); mm.classList.remove('is-on'); mm.hidden = true;
+  });
+
   function queueSpy() {
     if (spyQueued) return;
     spyQueued = true;

@@ -198,7 +198,7 @@
 
   var TERRAIN_FS = HEAD + [
     'in vec2 vXZ;in vec3 vW;out vec4 o;',
-    'uniform sampler2D uS;uniform vec3 uEye,uL;uniform float uTime,uRise,uProg,uAnim;',
+    'uniform sampler2D uS;uniform vec3 uEye,uL,uMark;uniform float uTime,uRise,uProg,uAnim;',
     COMMON, HFETCH, HYPSO, VNOISE,
     'float band(float x,float w){float f=fwidth(x)+1e-5;return 1.-smoothstep(w-f,w+f,x);}',
     'void main(){',
@@ -266,6 +266,12 @@
     ' float on=step(k/35.,uProg+.001)*step(pt.a,.99);',
     ' col=mix(col,lin(' + PAPERC + ')*(.8+.3*lit),band(ds,.0072)*on);',
     ' col=mix(col,lin(' + GOLDC + ')*(.85+.45*lit),band(ds,.0046)*on);',
+    // «Сіз осындасыз» белгісі: шежіре оқылып жатқан жылдың жолдағы нүктесі
+    ' if(uMark.z>0.){float dm=length(vXZ-uMark.xy);',
+    '  float pr=.024+.007*sin(uTime*3.)*uAnim;',
+    '  col=mix(col,lin(' + GOLDC + ')*(.9+.4*lit),band(abs(dm-pr),.003)*uMark.z);',
+    '  col=mix(col,lin(' + INK + ')*(.7+.5*lit),band(dm,.011)*uMark.z);',
+    '  col=mix(col,lin(' + GOLDC + ')*(.95+.4*lit),band(dm,.0072)*uMark.z);}',
     ' float dist=length(uEye-vW);',
     ' col=mix(col,lin(' + PAPERC + '),smoothstep(1.6,3.6,dist)*.25);',
     ' o=vec4(tone(col),1.);}'
@@ -563,11 +569,12 @@
   BOX.push([0, HMAX * 1.07 + POLE, 0]);
 
   var cw = 0, ch = 0, dpr = 1, VP = null, eye = [0, 0, 1];
-  function eyeOf(yaw, pitch, dist) {
-    var cp = Math.cos(pitch);
-    return [dist * Math.sin(yaw) * cp, 0.06 + dist * Math.sin(pitch), dist * Math.cos(yaw) * cp];
+  var CENTER = [0, 0.06, 0];
+  function eyeOf(yaw, pitch, dist, tg) {
+    var cp = Math.cos(pitch); tg = tg || CENTER;
+    return [tg[0] + dist * Math.sin(yaw) * cp, tg[1] + dist * Math.sin(pitch), tg[2] + dist * Math.cos(yaw) * cp];
   }
-  function viewMatrix(yaw, pitch, dist) { return lookAt(eyeOf(yaw, pitch, dist), [0, 0.06, 0], [0, 1, 0]); }
+  function viewMatrix(yaw, pitch, dist, tg) { return lookAt(eyeOf(yaw, pitch, dist, tg), tg || CENTER, [0, 1, 0]); }
   // Модель кадрға толық сыятын қашықтық (жазуларға үстінен орын қалдырып)
   function fitDist(yaw, pitch, asp) {
     var proj = perspective(FOV, asp, 0.05, 30), d = 3, ty = 0;
@@ -579,9 +586,9 @@
     }
     return { dist: d, ty: ty };
   }
-  function buildVP(yaw, pitch, dist, ty) {
+  function buildVP(yaw, pitch, dist, ty, tg) {
     var T = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, ty, 0, 1]);
-    return mul(T, mul(perspective(FOV, cw / ch, 0.05, 30), viewMatrix(yaw, pitch, dist)));
+    return mul(T, mul(perspective(FOV, cw / ch, 0.02, 30), viewMatrix(yaw, pitch, dist, tg)));
   }
   // Репер басы көрінетінін тексеру: көзден нүктеге дейінгі сәуле рельефке соғылмауы керек
   function occluded(px, py, pz, rise) {
@@ -595,6 +602,7 @@
 
   /* ---------- Кадр ---------- */
   var t0 = performance.now(), dirty = true, raf = 0, visible = true, ready = false, lost = false;
+  var docked = false, followS = 0, folS = 0, folAmt = 0, host = view;
   var swayAmp = 1, lastFrame = 0, smoothDist = 0, smoothTy = 0, lastDraw = 0, slow = 0, idleGap = 30;
   var INTRO = { rise: 1500, draw: 2000, delay: 500 };
   function ease(x) { x = Math.min(1, Math.max(0, x)); return 1 - Math.pow(1 - x, 3); }
@@ -645,9 +653,24 @@
     if (!smoothDist) { smoothDist = fit.dist; smoothTy = fit.ty; }
     var settling = fit.dist !== smoothDist || fit.ty !== smoothTy;
     smoothDist = ease1(smoothDist, fit.dist, animated ? fk(0.12) : 1, 2e-4); smoothTy = ease1(smoothTy, fit.ty, animated ? fk(0.12) : 1, 2e-4);
-    var dist = smoothDist * cam.zoom;
-    VP = buildVP(yaw, pitch, dist, smoothTy * Math.min(1, cam.zoom));
-    eye = eyeOf(yaw, pitch, dist);
+    var dist = smoothDist * cam.zoom, ty = smoothTy * Math.min(1, cam.zoom), tg = CENTER;
+    // Шежіре бойымен ұшу: камера жолдың ағымдағы жылына жақындап, жолды солдан оңға қарай көрсетеді
+    folAmt = ease1(folAmt, docked ? 1 : 0, animated ? fk(0.05) : 1, 1e-3);
+    folS = ease1(folS, followS, animated ? fk(0.08) : 1, 1e-4);
+    var following = folAmt !== (docked ? 1 : 0) || folS !== followS;
+    if (folAmt > 0) {
+      var m = folAmt * folAmt * (3 - 2 * folAmt);
+      var fp = pathAt(folS), fa = pathAt(Math.max(0, folS - 0.01)), fb = pathAt(Math.min(1, folS + 0.01));
+      var yawF = Math.atan2(-(fb[1] - fa[1]), fb[0] - fa[0]) - 0.25;
+      var dy = yawF - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
+      yaw += dy * m;
+      pitch += (0.66 - pitch) * m;
+      dist += (1.0 - dist) * m;
+      ty *= 1 - m;
+      tg = [fp[0] * m, CENTER[1] + (land(fp[0], fp[1]) * rise + 0.02 - CENTER[1]) * m, fp[1] * m];
+    }
+    VP = buildVP(yaw, pitch, dist, ty, tg);
+    eye = eyeOf(yaw, pitch, dist, tg);
 
     var want = focusIdx >= 0 ? 1 : 0;
     focusAmt += (want - focusAmt) * (animated ? fk(0.18) : 1);
@@ -680,6 +703,8 @@
     gl.uniform3fv(pr.u.uEye, eye); gl.uniform3fv(pr.u.uL, LIGHT);
     gl.uniform1f(pr.u.uTime, t); gl.uniform1f(pr.u.uRise, rise); gl.uniform1f(pr.u.uProg, prog);
     gl.uniform1f(pr.u.uAnim, animated ? 1 : 0);
+    var mk = pathAt(folS);
+    gl.uniform3f(pr.u.uMark, mk[0], mk[1], folAmt);
     gl.bindVertexArray(G.terrain);
     gl.drawElements(gl.TRIANGLES, idxCount, gl.UNSIGNED_INT, 0);
 
@@ -705,13 +730,13 @@
       var cb = clipOf(VP, p[0], p[1] * rise, p[2]);
       pts[y] = { x: x, y: yy, bx: (cb[0] + 1) / 2 * cw, by: (1 - cb[1]) / 2 * ch, vis: inFrame && !occluded(p[0], py, p[2], rise) };
     });
-    return animated || interacting() || settling || focusing;
+    return animated || interacting() || settling || focusing || following;
   }
 
   function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(now) {
     raf = 0;
-    if (!visible || document.hidden || lost) return;
+    if (!(visible || docked) || document.hidden || lost) return;
     var busy = interacting();
     // Баяу қозғалыс (су, бұлт көлеңкесі) үшін 30 кадр/с жеткілікті; басқарғанда — толық жиілік
     if (!busy && now - lastDraw < idleGap) { schedule(); return; }
@@ -722,7 +747,7 @@
     lastDraw = now;
     var again;
     try { again = draw(now); } catch (e) { return fallback(); }
-    if (API.onMove) API.onMove();
+    if (API.onMove && !docked) API.onMove();
     if (again || dirty) { dirty = false; schedule(); }
   }
   var dprMin = 1;
@@ -734,12 +759,12 @@
     return Math.max(Math.min(d, cap), Math.min(1, native));
   }
   function resize() {
-    var r = view.getBoundingClientRect();
+    var r = host.getBoundingClientRect();
     cw = Math.max(1, Math.round(r.width)); ch = Math.max(1, Math.round(r.height));
     canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
     dirty = true; schedule();
   }
-  function onResize() { var r = view.getBoundingClientRect(); cw = Math.max(1, Math.round(r.width)); ch = Math.max(1, Math.round(r.height)); dpr = pickDpr(); resize(); }
+  function onResize() { var r = host.getBoundingClientRect(); cw = Math.max(1, Math.round(r.width)); ch = Math.max(1, Math.round(r.height)); dpr = pickDpr(); resize(); }
   function fallback() {
     lost = true; API.active = false;
     stage.classList.remove('is-3d');
@@ -760,7 +785,10 @@
   API.initMs = performance.now() - tStart;
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); fallback(); });
 
-  if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(view); else window.addEventListener('resize', onResize);
+  if ('ResizeObserver' in window) {
+    var ro = new ResizeObserver(onResize); ro.observe(view);
+    var dv = document.querySelector('.minimap__view'); if (dv) ro.observe(dv);
+  } else window.addEventListener('resize', onResize);
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) { dirty = true; schedule(); } }).observe(view);
   }
@@ -845,6 +873,20 @@
     kick();
   });
 
+  // Шежіре айналдырылғанда холст бүйірдегі шағын картаға көшеді (WebGL контексті сақталады, қайта пісірілмейді)
+  var dockView = document.querySelector('.minimap__view');
+  API.follow = function (s) {
+    var want = s != null && !!dockView;
+    if (want) followS = Math.max(0, Math.min(1, s));
+    if (want !== docked) {
+      docked = want;
+      host = docked ? dockView : view;
+      if (docked) dockView.appendChild(canvas); else view.insertBefore(canvas, view.firstChild);
+      if (docked && !folAmt) folS = followS;
+      onResize();
+    }
+    kick();
+  };
   function setFocus(year) { focusIdx = KEY.indexOf(year); kick(); }
   API.focus = setFocus;
   function bmOf(e) { return e.target.closest && e.target.closest('.bm'); }
