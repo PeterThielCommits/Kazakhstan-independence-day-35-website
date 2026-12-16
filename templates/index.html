@@ -15,6 +15,10 @@
 <script src="js/main.js" defer></script>
 <script src="js/models3d.js" defer></script>
 <script src="js/lab.js" defer></script>
+<link rel="stylesheet" href="css/study.css">
+<script defer src="js/kazakhstan.js"></script>
+<script defer src="js/course.js"></script>
+<script defer src="js/study.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Негізгі мазмұнға өту</a>
@@ -67,7 +71,8 @@
       <p class="hero__years"><span>1991</span><span class="hero__dash" aria-hidden="true"></span><span class="vh">–</span><span>2026</span></p>
       <p class="hero__lead">Қазақстан тарихын зерттеуге арналған интерактивті білім беру платформасы. Оқиғаларды салыстырып, қорытындыңызды дереккөздермен дәлелдеңіз.<br>@@languages@@</p>
       <div class="hero__acts">
-        <a class="btn" href="#shezhire">Зерттеуді бастау<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ext"></use></svg></a>
+        <a class="btn" href="#study" id="study-start" hidden>Зерттеуді бастау</a>
+        <a class="btn btn--ghost" href="#shezhire">Шежірені ашу<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ext"></use></svg></a>
         <button class="btn btn--ghost hero__tour" type="button" id="tour-start" aria-controls="tour" hidden>Жылдам шолу<span class="hero__tour-t">1 минут</span></button>
       </div>
     </div>
@@ -96,6 +101,7 @@
   </div>
 </section>
 
+<section class="wrap" id="study" aria-labelledby="study-heading" hidden><h2 id="study-heading">Зерттеу</h2></section>
 <section class="section preface" id="algy-soz" aria-labelledby="algy-t">
   <div class="wrap preface__grid">
     <div class="preface__text">

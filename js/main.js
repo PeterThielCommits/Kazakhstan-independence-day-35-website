@@ -524,6 +524,7 @@
       r.disabled = r !== input;
     });
     feedback(q, right);
+    q.dispatchEvent(new CustomEvent('quiz-answer', { detail: input.dataset.choice }));
     input.focus(); // түйме жасырылады, фокус сұрақтың ішінде қалады
 
     var done = qs.filter(function (x) { return x.classList.contains('q--done'); });
