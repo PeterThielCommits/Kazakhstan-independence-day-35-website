@@ -7,7 +7,7 @@
   var $ = function (s, r) { return (r || doc).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); };
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var FIRST = 1991, LAST = 2026;
+  var FIRST = 1991, LAST = +$$('.sheet').slice(-1)[0].dataset.end;
 
   /* ---------- Деректер: шежіре жазбалары ---------- */
   var periods = {};
@@ -18,7 +18,7 @@
   var entries = $$('.entry').map(function (e) {
     var time = $('time', e), d = time.getAttribute('datetime'), sheet = e.closest('.sheet');
     return {
-      id: e.id, d: d, y: +d.slice(0, 4), date: time.textContent.trim(),
+      graded: e.dataset.status === "historical", id: e.id, d: d, y: +d.slice(0, 4), date: time.textContent.trim(),
       title: $('.entry__title', e).textContent.trim(),
       cat: e.getAttribute('data-cat'), catName: $('.entry__cat', e).textContent.trim(),
       period: sheet ? sheet.getAttribute('data-period') : ''
@@ -32,7 +32,8 @@
     var s = $('#y' + y); s = s && s.closest('.sheet');
     if (s) return s.getAttribute('data-period');
     // Жазбасы жоқ жыл: кезең шекаралары бойынша
-    return y <= 1995 ? 'p1' : y <= 2005 ? 'p2' : y <= 2015 ? 'p3' : y <= 2021 ? 'p4' : 'p5';
+    var period = $$('.sheet').find(function (el) { return y >= +el.dataset.start && y <= +el.dataset.end; });
+    return period && period.dataset.period;
   }
   // Ең жақын жазба (тең қашықтықта ертерегі)
   function nearest(y) {
@@ -218,7 +219,7 @@
         var list = byYear[y];
         rows.push([a[1] + ' · ' + y, list ? list[0].title + (list.length > 1 ? ' және тағы ' + (list.length - 1) : '') : 'шежіреде бұл жылы жазба жоқ']);
       });
-      if (!rows.length) rows.push(['Шежіре', '1991–2026 жылдардағы ' + entries.length + ' оқиға']);
+      if (!rows.length) rows.push(['Шежіре', '1991–' + LAST + ' жылдардағы ' + entries.length + ' оқиға']);
       return { kicker: 'Менің жылым', big: String(by),
         sub: lived + ' оқиға менің өмірімде', rows: rows, file: 'shezhire-menin-zhylym-' + by + '.png' };
     }));
@@ -227,7 +228,7 @@
     e.preventDefault();
     var v = yyIn.value.trim(), by = /^\d{4}$/.test(v) ? +v : NaN;
     if (!(by >= 1920 && by <= LAST)) {
-      yyErr.textContent = 'Төрт таңбалы жылды жазыңыз: 1920 мен 2026 аралығында.';
+      yyErr.textContent = 'Төрт таңбалы жылды жазыңыз: 1920 мен ' + LAST + ' аралығында.';
       yyIn.setAttribute('aria-invalid', 'true');
       yyIn.focus();
       return;
@@ -291,7 +292,12 @@
     ordCheck.disabled = false;
     say('');
     // Әр жылдан бір жазба: дұрыс рет бір мәнді болады
-    var pick = shuffle(years.slice()).slice(0, N).map(function (y) { var l = byYear[y]; return l[Math.floor(Math.random() * l.length)]; });
+    var pools = years.map(function (y) {
+      return byYear[y].filter(function (e) { return e.graded; });
+    }).filter(function (pool) { return pool.length; });
+    var pick = shuffle(pools).slice(0, N).map(function (pool) {
+      return pool[Math.floor(Math.random() * pool.length)];
+    });
     var sorted = pick.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; });
     while (pick.every(function (e, i) { return e === sorted[i]; })) shuffle(pick);
     ord.textContent = '';
@@ -435,16 +441,16 @@
      Жылдам шолу: бір түймемен шамамен бір минуттық тур
      ===================================================================== */
   var STEPS = [
-    ['#stage', 'Басты экран: 36 жылдың жолы 3D-рельеф ретінде. Картаны айналдырып, жақындатуға болады, белгілер жазбаларға апарады.'],
+    ['#stage', 'Басты экран: 35 жылдық жол 3D-рельеф ретінде. Картаны айналдырып, жақындатуға болады, белгілер жазбаларға апарады.'],
     ['#algy-soz', 'Алғы сөз: шежіре неден тұрады және дереккөздер қалай таңдалды.'],
     ['.rn', 'Кезеңдер мен жылдар сызғышы: кез келген жылға бір басумен өтуге болады.'],
     ['#y1991', 'Шежіре 1991 жылдан басталады. Кең экранда оң жақтағы шағын карта оқылып жатқан жылға ұшады.'],
     ['#e-2015-09-02 .ph', 'Мұрағат суреттері айналдырғанда пайда болады, басса толық экранда ашылады. Авторы мен лицензиясы көрсетілген.'],
     ['#e-2017-06-10 .m3d', 'Шартты 3D-модельдер: сүйреп немесе көрсеткі пернелерімен айналдыруға болады.'],
-    ['#y2026', '2026 жыл: жаңа Конституция және тәуелсіздікке 35 жыл.'],
+    ['#y2026', '2026 жыл: тәуелсіздікке 35 жыл.'],
     ['#tekser', 'Өзіңді тексер: шежіре бойынша алты сұрақ.'],
     ['#oyna', 'Шежіремен ойна: сенің жылың, «Ретімен қой» ойыны және екі жылды салыстыру.'],
-    ['#derekkozder', 'Әр дерек дереккөзге сілтемемен расталған. Шолу аяқталды.']
+    ['#derekkozder', 'Дереккөздерден оқиғаларға қайта өтуге болады. Шолу аяқталды.']
   ];
   var STEP_MS = 6500;
   var tour = $('#tour'), tStart = $('#tour-start'), tStep = $('#tour-step'), tText = $('#tour-text'), tFill = $('#tour-fill'),

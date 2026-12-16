@@ -708,7 +708,7 @@ button { cursor: pointer; }
 .rn__bands, .rn__years {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(36, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--years, 36), minmax(0, 1fr));
 }
 .rn__band { grid-column: span var(--span); min-width: 0; border-right: 2px solid var(--paper); }
 .rn__band--p1 { background: var(--p1); } .rn__band--p2 { background: var(--p2); }
@@ -762,7 +762,7 @@ button { cursor: pointer; }
 
 @media (max-width: 767px) {
   .rn__years { display: none; }
-  .rn__bands { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .rn__bands { grid-template-columns: repeat(var(--bands, 5), minmax(0, 1fr)); }
   .rn__band { grid-column: auto; }
   .rn__band a { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; min-height: 3rem; padding: .25rem .4rem; }
   .rn__name { display: none; }
@@ -1528,3 +1528,14 @@ html.is-touring .go { display: none; }
 @media (max-width: 767px) { .go__yr { display: none; } }
 @media (prefers-reduced-motion: reduce) { .go__b, .go.is-top .go__top, .go.is-yr .go__yr { transition: none; transform: none; } }
 @media print { .go { display: none !important; } }
+
+[data-language], .reader a { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
+.reader { max-width: 48rem; margin: auto; padding: 2rem 1rem 5rem; overflow-wrap: anywhere; }
+.reader h1, .reader h2 { margin-block: 1.5rem; }
+.reader article { padding-block: 1rem; border-top: 1px solid currentColor; }
+.reader article:target { border-inline-start: .3rem solid #ac7822; padding-inline-start: 1rem; }
+.reader summary { cursor: pointer; padding-block: .65rem; }
+#restore-label:not([hidden]) { display: block; margin-block: 1rem; }
+#restore { display: block; max-width: 100%; margin-top: .5rem; }
+.quiz__intro, .quiz__form { min-width: 0; }
+#restore { width: 100%; }
