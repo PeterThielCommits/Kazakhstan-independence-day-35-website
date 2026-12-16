@@ -323,7 +323,7 @@ button { cursor: pointer; }
 .hero__text .btn { margin-top: 1.5rem; }
 
 /* Жыл сызғышы: 1 өрнек — 1 жыл */
-.ruler { margin-top: 2rem; max-width: 34rem; }
+.ruler { grid-column: 1 / -1; width: 100%; max-width: 60rem; }
 .ruler__cap {
   font-family: var(--f-label);
   font-size: .9375rem;
