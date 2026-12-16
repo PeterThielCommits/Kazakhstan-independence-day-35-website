@@ -12,6 +12,7 @@
 <script src="js/relief3d.js" defer></script>
 <script src="js/main.js" defer></script>
 <script src="js/models3d.js" defer></script>
+<script src="js/lab.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Негізгі мазмұнға өту</a>
@@ -47,6 +48,7 @@
         <li><a href="#algy-soz">Алғы сөз</a></li>
         <li><a href="#shezhire">Шежіре</a></li>
         <li><a href="#tekser">Өзіңді тексер</a></li>
+        <li><a href="#oyna">Ойна</a></li>
         <li><a href="#derekkozder">Дереккөздер</a></li>
         <li><a href="#suraqtar">Сұрақтар</a></li>
       </ul>
@@ -62,7 +64,10 @@
       <h1 class="hero__title" id="hero-title">Тәуел&shy;сіздік шежіресі</h1>
       <p class="hero__years"><span>1991</span><span class="hero__dash" aria-hidden="true"></span><span class="vh">–</span><span>2026</span></p>
       <p class="hero__lead">Қазақстанның 35 жылдық тәуелсіз жолы: әр күні мен оқиғасы дереккөзімен расталған интерактивті шежіре.</p>
-      <a class="btn" href="#shezhire">Шежірені ашу<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ext"></use></svg></a>
+      <div class="hero__acts">
+        <a class="btn" href="#shezhire">Шежірені ашу<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ext"></use></svg></a>
+        <button class="btn btn--ghost hero__tour" type="button" id="tour-start" aria-controls="tour" hidden>Жылдам шолу<span class="hero__tour-t">1 минут</span></button>
+      </div>
     </div>
     <figure class="hero__fig">
     <div class="hero__stage" id="stage">
@@ -394,6 +399,53 @@
   </div>
 </section>
 
+<section class="section lab" id="oyna" aria-labelledby="lab-t">
+  <div class="wrap">
+    <div class="lab__head">
+      <h2 id="lab-t">Шежіремен ойна</h2>
+      <p class="lab__lead">Өз жылыңды тап, оқиғаларды ретімен қой, екі жылды қатар қойып салыстыр. Барлық дерек осы шежіредегі жазбалардан алынады.</p>
+    </div>
+    <p class="nojs-only">Бұл құралдар үшін браузерде JavaScript қосулы болуы керек. Шежіре мен дереккөздер онсыз да толық оқылады.</p>
+    <div class="lab__grid" id="lab" hidden>
+      <article class="tool tool--year" aria-labelledby="yy-t">
+        <h3 class="tool__t" id="yy-t"><span class="tool__n" aria-hidden="true">01</span>Сенің жылың</h3>
+        <p class="tool__lead">Туған жылыңды жаз: 5, 10 және 18 жасқа толған жылдарыңда елде не болғанын көресің.</p>
+        <form class="yy__form" id="yy-form" novalidate>
+          <label class="yy__lab" for="yy-in">Туған жылың</label>
+          <div class="yy__row">
+            <input class="yy__in" id="yy-in" name="year" type="text" inputmode="numeric" autocomplete="off" placeholder="мысалы, 2008" aria-describedby="yy-hint yy-err">
+            <button class="btn" type="submit">Көрсету</button>
+          </div>
+          <p class="yy__hint" id="yy-hint">1920 мен 2026 аралығындағы жыл.</p>
+          <p class="yy__err" id="yy-err" aria-live="assertive"></p>
+        </form>
+        <div class="yy__out" id="yy-out" aria-live="polite"></div>
+      </article>
+      <article class="tool tool--order" aria-labelledby="ord-t">
+        <h3 class="tool__t" id="ord-t"><span class="tool__n" aria-hidden="true">02</span>Ретімен қой</h3>
+        <p class="tool__lead" id="ord-lead">Алты оқиғаны ең ертесінен бастап ретімен орналастыр: қатарды сүйреп апар немесе жоғары, төмен түймелерін қолдан.</p>
+        <ol class="ord" id="ord" aria-describedby="ord-lead"></ol>
+        <div class="tool__bar">
+          <button class="btn" type="button" id="ord-check">Тексеру</button>
+          <button class="btn btn--ghost" type="button" id="ord-new">Жаңа ойын</button>
+        </div>
+        <p class="ord__res" id="ord-res" aria-live="polite"></p>
+      </article>
+      <article class="tool tool--cmp" aria-labelledby="cmp-t">
+        <h3 class="tool__t" id="cmp-t"><span class="tool__n" aria-hidden="true">03</span>Екі жылды салыстыр</h3>
+        <p class="tool__lead">Кез келген екі жылды таңда: оқиғалар, бағыттар мен кезеңдер қатар көрсетіледі.</p>
+        <div class="cmp__pick">
+          <label class="cmp__lab">Бірінші жыл<select class="cmp__sel" id="cmp-a"></select></label>
+          <button class="cmp__swap" type="button" id="cmp-swap" aria-label="Жылдардың орнын ауыстыру" title="Жылдардың орнын ауыстыру"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 7h12l-3-3M17 13H5l3 3"/></svg></button>
+          <label class="cmp__lab">Екінші жыл<select class="cmp__sel" id="cmp-b"></select></label>
+        </div>
+        <p class="cmp__gap" id="cmp-gap" aria-live="polite"></p>
+        <div class="cmp__cols"><div class="cmp__col" id="cmp-ca"></div><div class="cmp__col" id="cmp-cb"></div></div>
+      </article>
+    </div>
+  </div>
+</section>
+
 <section class="section sources" id="derekkozder" aria-labelledby="src-t">
   <div class="wrap">
     <h2 id="src-t">Дереккөздер</h2>
@@ -484,6 +536,16 @@
 </section>
 
 </main>
+<div class="tour" id="tour" role="region" aria-label="Сайтқа жылдам шолу" hidden>
+  <div class="tour__top"><p class="tour__step" id="tour-step"></p><button class="tour__x" type="button" id="tour-x" aria-label="Шолуды аяқтау" title="Шолуды аяқтау (Esc)"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button></div>
+  <p class="tour__text" id="tour-text" aria-live="polite"></p>
+  <div class="tour__bar" aria-hidden="true"><span class="tour__fill" id="tour-fill"></span></div>
+  <div class="tour__ctl">
+    <button class="tour__btn" type="button" id="tour-prev">Артқа</button>
+    <button class="tour__btn tour__btn--main" type="button" id="tour-play" aria-pressed="false">Кідірту</button>
+    <button class="tour__btn" type="button" id="tour-next">Алға</button>
+  </div>
+</div>
 <dialog class="lb" id="lb" aria-label="Мұрағат суреті">
   <button class="lb__x" type="button" aria-label="Жабу"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>
   <div class="lb__stage"><img alt=""></div>
