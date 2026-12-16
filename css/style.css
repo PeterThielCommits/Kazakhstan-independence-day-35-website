@@ -933,6 +933,56 @@ button { cursor: pointer; }
 .entry__sum { margin-top: .375rem; }
 
 .entry__more { margin-top: .5rem; }
+
+/* Мұрағат суреті: айналдырғанда «шығарылып» көрінеді, басқанда толық экранда ашылады */
+.ph { margin: .875rem 0 .25rem; perspective: 900px; }
+.ph__open {
+  position: relative; display: block; width: 100%;
+  padding: 0; border: 0; background: var(--paper-2);
+  overflow: hidden; cursor: zoom-in;
+  aspect-ratio: 16 / 9;
+  transform-style: preserve-3d;
+  transition: transform .5s var(--ease-out), box-shadow .5s var(--ease-out);
+  box-shadow: 0 1px 0 var(--line);
+}
+.ph__open img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  transform: translateY(var(--py, 0)) scale(1.08);
+}
+.ph__open::after { /* жарық шағылысы */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, .28), transparent 55%);
+  opacity: 0; transition: opacity .4s;
+}
+.ph__open:hover, .ph__open:focus-visible { box-shadow: 0 22px 40px -24px rgba(14, 34, 49, .6); }
+.ph__open:hover::after { opacity: 1; }
+.ph__cap { margin-top: .5rem; font-size: .875rem; color: var(--ink-2); }
+.ph__credit { display: block; margin-top: .125rem; font-family: var(--f-label); font-size: .8125rem; color: var(--ink-2); }
+.ph__credit a { color: inherit; }
+.js .ph:not(.is-in) .ph__open { opacity: 0; transform: translateY(28px) rotateX(10deg) scale(.97); }
+.js .ph:not(.is-in) .ph__open img { filter: sepia(.85) saturate(.5) blur(6px); }
+.js .ph .ph__open { transition: opacity .9s var(--ease-out), transform .9s var(--ease-out), box-shadow .5s var(--ease-out); }
+.js .ph .ph__open img { transition: filter 1.4s .15s var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .js .ph:not(.is-in) .ph__open, .js .ph:not(.is-in) .ph__open img { opacity: 1; transform: none; filter: none; }
+  .ph__open img { transform: none; }
+}
+
+.lb {
+  width: min(96vw, 1400px); max-width: none; max-height: 94vh;
+  padding: 0; border: 0; background: var(--night); color: var(--paper);
+}
+.lb::backdrop { background: rgba(10, 42, 61, .86); }
+.lb__stage { position: relative; overflow: hidden; display: grid; place-items: center; max-height: calc(94vh - 5rem); cursor: zoom-in; }
+.lb__stage.is-zoom { cursor: zoom-out; }
+.lb__stage img { display: block; max-width: 100%; max-height: calc(94vh - 5rem); transition: transform .35s var(--ease-out); }
+.lb__cap { padding: .75rem 3.5rem .875rem 1rem; font-size: .9375rem; }
+.lb__cap .ph__credit, .lb__cap a { color: #c9dce4; }
+.lb__x {
+  position: absolute; top: .5rem; right: .5rem; z-index: 1;
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
+  background: var(--paper); color: var(--ink); border: 0; border-radius: 2px; cursor: pointer;
+}
 .entry__more > summary {
   display: inline-flex;
   align-items: center;
@@ -1182,7 +1232,43 @@ button { cursor: pointer; }
   .yr__entries::before { border-left-color: CanvasText; }
 }
 
+/* Шежіре бойындағы шағын карта: карточкалардың оң жағындағы бос бағанда, мәтінді жаппайды */
+.minimap {
+  position: fixed;
+  z-index: 5;
+  margin: 0;
+  background: var(--paper);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 14px 30px -18px rgba(14, 34, 49, .55);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .35s ease-out, transform .35s ease-out;
+}
+.minimap:not(.is-on) { pointer-events: none; }
+.minimap:not(.is-on) .minimap__x { visibility: hidden; }
+.minimap.is-on { opacity: 1; transform: none; }
+.minimap__view { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+.minimap .relief3d { display: block; pointer-events: none; cursor: default; }
+.minimap__y {
+  display: flex; align-items: baseline; gap: .5rem;
+  margin: 0; padding: .5rem .75rem .625rem;
+  border-top: 1px solid var(--line);
+  font-family: var(--f-label);
+}
+.minimap__yv { font-weight: 700; font-size: 1.25rem; font-variant-numeric: tabular-nums; color: var(--ink); }
+.minimap__yn { color: var(--ink-2); font-size: .9375rem; }
+.minimap__x {
+  position: absolute; top: .375rem; right: .375rem;
+  display: grid; place-items: center;
+  width: 2rem; height: 2rem; padding: 0;
+  background: var(--paper); color: var(--ink);
+  border: 1px solid var(--line-2); border-radius: 2px; cursor: pointer;
+}
+.minimap__x:hover { background: var(--ink); color: var(--paper); }
+@media (prefers-reduced-motion: reduce) { .minimap { transition: none; transform: none; } }
+
 @media print {
+  .minimap { display: none !important; }
   .hdr, .rn-wrap, .controls, .hero__fig, .ruler, .here__links, .ftr__top { display: none !important; }
   .sheet { --tint: #fff; }
 }
@@ -1200,3 +1286,24 @@ button { cursor: pointer; }
 @media (max-width: 379px) {
   .brand__years { display: none; }
 }
+
+/* Шартты 3D-модельдер: WebGL2 болмаса блок көрсетілмейді */
+.m3d { display: none; margin: .875rem 0 .25rem; max-width: 26rem; }
+.m3d.is-on { display: block; }
+.m3d__stage {
+  position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 38%, #fff 0, var(--paper-2) 72%);
+  box-shadow: 0 1px 0 var(--line);
+  cursor: grab; touch-action: pan-y;
+}
+.m3d__stage:active { cursor: grabbing; }
+.m3d__stage:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.m3d__poster, .m3d__cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.m3d__poster:not([src]), .m3d__stage:has(.m3d__cv) .m3d__poster { visibility: hidden; }
+.m3d__cap { margin-top: .5rem; font-size: .875rem; color: var(--ink-2); }
+.m3d__tag {
+  display: inline-block; margin-right: .375rem; padding: .0625rem .375rem;
+  font-family: var(--f-label); font-size: .75rem; letter-spacing: .02em;
+  border: 1px solid currentColor; border-radius: 2px;
+}
+@media print { .m3d { display: none !important; } }
