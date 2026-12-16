@@ -1,0 +1,343 @@
+/* Тәуелсіздік шежіресі: 1991–2026 — интерактив */
+(function () {
+  'use strict';
+
+  var doc = document;
+  var $ = function (sel, root) { return (root || doc).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || doc).querySelectorAll(sel)); };
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var wide = window.matchMedia('(min-width: 768px)');
+
+  /* ---------- Мәзір ---------- */
+  var nav = $('.nav');
+  var toggle = $('.nav__toggle');
+  var hdr = $('#hdr');
+  var main = $('#main');
+  var ftr = $('.ftr');
+
+  function setMenu(open, returnFocus) {
+    nav.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    [main, ftr].forEach(function (el) { el.inert = open; });
+    if (!open && returnFocus) toggle.focus();
+  }
+  toggle.addEventListener('click', function () {
+    setMenu(toggle.getAttribute('aria-expanded') !== 'true');
+  });
+  nav.addEventListener('click', function (e) {
+    if (e.target.closest('.nav__list a')) setMenu(false);
+  });
+  doc.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && nav.classList.contains('is-open')) setMenu(false, true);
+  });
+  window.matchMedia('(min-width: 900px)').addEventListener('change', function (m) {
+    if (m.matches) setMenu(false);
+  });
+
+  /* ---------- Басты экран: реперлер мен қону ---------- */
+  var stage = $('#stage');
+  var plane = $('.plane', stage);
+  var bmItems = $$('.bms li', stage);
+
+  function placeBenchmarks() {
+    if (!wide.matches) {
+      stage.classList.remove('is-placed');
+      bmItems.forEach(function (li) { li.style.left = li.style.top = ''; li.removeAttribute('data-side'); });
+      return;
+    }
+    stage.classList.add('is-placed');
+    var s = stage.getBoundingClientRect();
+    // Реперлердің өз нүктелері де жазудың астында қалмауы керек
+    var placed = $$('.anchor', plane).map(function (el) {
+      var r = el.getBoundingClientRect();
+      return { l: r.left - s.left, r: r.right - s.left, t: r.top - s.top, b: r.bottom - s.top };
+    });
+    // Жазуды нүктенің үстіне не астына қоямыз: қай жақта басқа жазумен қабаттасу аз болса, сол жақ
+    function overlap(b) {
+      return placed.reduce(function (sum, p) {
+        var w = Math.min(b.r, p.r) - Math.max(b.l, p.l) + 6;
+        var h = Math.min(b.b, p.b) - Math.max(b.t, p.t) + 6;
+        return sum + (w > 0 && h > 0 ? w * h : 0);
+      }, 0);
+    }
+    bmItems.forEach(function (li) {
+      var a = $('.bm', li);
+      var anchor = $('.anchor[data-y="' + a.getAttribute('data-y') + '"]', plane);
+      var r = anchor.getBoundingClientRect();
+      var x = r.left + r.width / 2 - s.left;
+      var y = r.top + r.height / 2 - s.top;
+      li.style.left = x + 'px';
+      li.style.top = y + 'px';
+      var w = a.offsetWidth, h = a.offsetHeight, gap = 14;
+      var sides = {
+        above: { l: x - w / 2, r: x + w / 2, t: y - gap - h, b: y - gap },
+        below: { l: x - w / 2, r: x + w / 2, t: y + gap, b: y + gap + h },
+        right: { l: x + gap, r: x + gap + w, t: y - h / 2, b: y + h / 2 },
+        left: { l: x - gap - w, r: x - gap, t: y - h / 2, b: y + h / 2 }
+      };
+      var best = 'above', bestCost = Infinity;
+      Object.keys(sides).forEach(function (k, i) {
+        var b = sides[k];
+        var outside = Math.max(0, -b.l) + Math.max(0, b.r - s.width) + Math.max(0, -b.t);
+        var cost = overlap(b) + outside * 100 + i; // тең жағдайда үсті, сосын асты
+        if (cost < bestCost) { bestCost = cost; best = k; }
+      });
+      li.setAttribute('data-side', best);
+      placed.push(sides[best]);
+    });
+  }
+
+  placeBenchmarks();
+  if (!reduceMotion.matches) {
+    stage.classList.add('is-landing');
+    setTimeout(function () { stage.classList.remove('is-landing'); }, 1450);
+  }
+  var placeQueued = false;
+  function queuePlace() {
+    if (placeQueued) return;
+    placeQueued = true;
+    requestAnimationFrame(function () {
+      placeQueued = false;
+      // Қону кезінде жазықтық әлі айналып жатыр: өлшемді анимация біткен соң аламыз
+      if (plane.getAnimations && plane.getAnimations().some(function (an) { return an.playState === 'running'; })) {
+        plane.addEventListener('animationend', queuePlace, { once: true });
+        return;
+      }
+      placeBenchmarks();
+    });
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(queuePlace).observe(stage.parentNode);
+  window.addEventListener('resize', queuePlace);
+  wide.addEventListener('change', queuePlace);
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(queuePlace);
+
+  /* ---------- Шежіре: сүзгі және іздеу ---------- */
+  var controls = $('#controls');
+  var input = $('#q');
+  var chips = $$('.chip');
+  var status = $('#status');
+  var resetBtn = $('#reset');
+  var empty = $('#empty');
+  var entries = $$('.entry');
+  var years = $$('.yr');
+  var sheets = $$('.sheet');
+  var total = entries.length;
+
+  // Қазақ әріптерін іздеу үшін жалпылау: «Қазақстан» = «казакстан»
+  var FOLD = { 'ә': 'а', 'қ': 'к', 'ң': 'н', 'ғ': 'г', 'ү': 'у', 'ұ': 'у', 'ө': 'о', 'һ': 'х', 'і': 'и', 'ё': 'е', 'й': 'и' };
+  function fold(s) {
+    return s.toLocaleLowerCase('kk').replace(/[әқңғүұөһіёй]/g, function (c) { return FOLD[c]; }).replace(/\s+/g, ' ').trim();
+  }
+  // Тек мазмұн: «Толығырақ», «Дереккөз» сияқты қызметтік сөздер әр жазбада бар, іздеуге кірмеуі керек
+  var index = entries.map(function (el) {
+    var yr = el.closest('.yr').getAttribute('data-year');
+    var text = $$('.entry__date, .entry__cat, .entry__title, .entry__sum, .entry__body > p:not(.entry__src-label)', el)
+      .map(function (n) { return n.textContent; }).join(' ');
+    return { el: el, cat: el.getAttribute('data-cat'), text: fold(yr + ' ' + text) };
+  });
+
+  chips.forEach(function (chip) {
+    var cat = chip.getAttribute('data-cat');
+    $('.chip__n', chip).textContent = index.filter(function (i) { return i.cat === cat; }).length;
+  });
+
+  var state = { cats: [], q: '' };
+  var statusTimer = 0;
+
+  function apply(debounceStatus) {
+    var q = fold(state.q);
+    var shown = 0;
+    index.forEach(function (i) {
+      var ok = (state.cats.length === 0 || state.cats.indexOf(i.cat) !== -1) && (!q || i.text.indexOf(q) !== -1);
+      i.el.hidden = !ok;
+      if (ok) shown++;
+    });
+    years.forEach(function (y) {
+      var off = !$('.entry:not([hidden])', y);
+      y.hidden = off;
+      var link = $('.rn__y a[data-year="' + y.getAttribute('data-year') + '"]');
+      if (link) link.parentNode.classList.toggle('is-off', off);
+    });
+    sheets.forEach(function (s) { s.hidden = !$('.entry:not([hidden])', s); });
+    empty.hidden = shown !== 0;
+    var active = state.cats.length > 0 || !!q;
+    resetBtn.hidden = !active;
+    var msg = !active ? 'Барлығы ' + total + ' оқиға' :
+      shown === 0 ? 'Ешқандай оқиға табылмады' : total + ' оқиғаның ' + shown + ' көрсетілді';
+    clearTimeout(statusTimer);
+    if (debounceStatus) statusTimer = setTimeout(function () { status.textContent = msg; }, 400);
+    else status.textContent = msg;
+    queueSpy();
+  }
+
+  function clearFilters() {
+    state.cats = [];
+    state.q = '';
+    input.value = '';
+    chips.forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
+    apply(false);
+  }
+
+  controls.hidden = false;
+  status.textContent = 'Барлығы ' + total + ' оқиға';
+  input.addEventListener('input', function () { state.q = input.value; apply(true); });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; state.q = ''; apply(false); }
+  });
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var cat = chip.getAttribute('data-cat');
+      var on = chip.getAttribute('aria-pressed') !== 'true';
+      chip.setAttribute('aria-pressed', String(on));
+      state.cats = on ? state.cats.concat(cat) : state.cats.filter(function (c) { return c !== cat; });
+      apply(false);
+    });
+  });
+  resetBtn.addEventListener('click', function () { clearFilters(); input.focus(); });
+  $('#empty-reset').addEventListener('click', function () { clearFilters(); input.focus(); });
+
+  /* ---------- Ішкі сілтемелер: жасырын нысанаға өту, жазбаны ашу ---------- */
+  function openEntry(id) {
+    var el = id && doc.getElementById(id);
+    if (!el) return;
+    if (el.closest('[hidden]') && el.closest('#shezhire')) clearFilters();
+    var det = el.classList.contains('entry') ? $('.entry__more', el) : null;
+    if (det) det.open = true;
+    return el;
+  }
+  // Барлық id латынша, сондықтан мекенжайды декодтаудың қажеті жоқ (бұзылған %-код қате тудырмайды)
+  doc.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href^="#"]');
+    if (a) openEntry(a.getAttribute('href').slice(1));
+  });
+  // «Артқа» батырмасында браузер сүзгі тазаланбай тұрып айналдырады, сондықтан қайта айналдырамыз
+  function openFromHash() {
+    var el = openEntry(location.hash.slice(1));
+    if (el) el.scrollIntoView();
+  }
+  window.addEventListener('hashchange', openFromHash);
+  if (location.hash) openFromHash();
+
+  /* ---------- Белсенді жыл, кезең және бөлім ---------- */
+  var yearLinks = {};
+  $$('.rn__y a').forEach(function (a) { yearLinks[a.getAttribute('data-year')] = a; });
+  var bandLinks = {};
+  $$('.rn__band a').forEach(function (a) { bandLinks[a.getAttribute('href').slice(1)] = a; });
+  var navLinks = $$('.nav__list a');
+  var navTargets = navLinks.map(function (a) { return doc.getElementById(a.getAttribute('href').slice(1)); });
+  var curYear = null;
+  var curNav = null;
+  var spyQueued = false;
+
+  function setCurrent(el, on) { if (el) { if (on) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current'); } }
+
+  function spy() {
+    spyQueued = false;
+    var line = hdr.offsetHeight + ($('.rn-wrap').offsetHeight || 0) + 48;
+    hdr.classList.toggle('is-stuck', window.scrollY > 4);
+
+    var active = null;
+    for (var i = 0; i < years.length; i++) {
+      if (years[i].hidden) continue;
+      if (years[i].getBoundingClientRect().top <= line) active = years[i]; else break;
+    }
+    var chron = $('#shezhire').getBoundingClientRect();
+    if (chron.bottom < line || chron.top > window.innerHeight) active = null;
+    if (active !== curYear) {
+      if (curYear) {
+        curYear.classList.remove('is-current');
+        setCurrent(yearLinks[curYear.getAttribute('data-year')], false);
+        setCurrent(bandLinks[curYear.closest('.sheet').id], false);
+      }
+      if (active) {
+        active.classList.add('is-current');
+        setCurrent(yearLinks[active.getAttribute('data-year')], true);
+        setCurrent(bandLinks[active.closest('.sheet').id], true);
+      }
+      curYear = active;
+    }
+
+    var navActive = null;
+    navTargets.forEach(function (sec, i) {
+      if (sec && sec.getBoundingClientRect().top <= hdr.offsetHeight + 96) navActive = navLinks[i];
+    });
+    if ($('#biz-osyndamyz').getBoundingClientRect().top <= hdr.offsetHeight + 96) navActive = null;
+    if (navActive !== curNav) { setCurrent(curNav, false); setCurrent(navActive, true); curNav = navActive; }
+  }
+  function queueSpy() {
+    if (spyQueued) return;
+    spyQueued = true;
+    requestAnimationFrame(spy);
+  }
+  window.addEventListener('scroll', queueSpy, { passive: true });
+  window.addEventListener('resize', queueSpy);
+  queueSpy();
+
+  /* ---------- Өзіңді тексер ---------- */
+  var form = $('#quiz');
+  var qs = $$('.q', form);
+  var score = $('#score');
+  var scoreT = $('#score-t');
+
+  function titleOf(id) {
+    var t = doc.getElementById(id + '-t');
+    return t ? t.textContent : '';
+  }
+  function feedback(q, right) {
+    var fb = $('.q__fb', q);
+    var id = q.getAttribute('data-target');
+    fb.textContent = '';
+    var b = doc.createElement('b');
+    b.textContent = right ? 'Дұрыс. ' : 'Қате. ';
+    fb.appendChild(b);
+    if (!right) fb.appendChild(doc.createTextNode('Дұрыс жауап: ' + q.getAttribute('data-right') + '. '));
+    fb.appendChild(doc.createTextNode('Шежіреде: '));
+    var a = doc.createElement('a');
+    a.href = '#' + id;
+    a.textContent = titleOf(id);
+    fb.appendChild(a);
+  }
+
+  form.hidden = false;
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+  // Жауап «Тексеру» түймесімен ғана қабылданады: радиотүймелерде көрсеткі пернесі таңдауды бірден өзгертеді
+  form.addEventListener('click', function (e) {
+    var btn = e.target.closest('.q__check');
+    if (!btn) return;
+    var q = btn.closest('.q');
+    if (q.classList.contains('q--done')) return;
+    var input = $('input:checked', q);
+    if (!input) { $('.q__fb', q).textContent = 'Алдымен жауапты таңдаңыз.'; return; }
+    var answer = q.getAttribute('data-answer');
+    var right = input.value === answer;
+    q.classList.add('q--done');
+    q.setAttribute('data-ok', right ? '1' : '0');
+    $$('input', q).forEach(function (r) {
+      if (r === input) r.closest('.q__opt').classList.add(right ? 'is-right' : 'is-wrong');
+      else if (r.value === answer) r.closest('.q__opt').classList.add('is-right');
+      r.disabled = r !== input;
+    });
+    feedback(q, right);
+    input.focus(); // түйме жасырылады, фокус сұрақтың ішінде қалады
+
+    var done = qs.filter(function (x) { return x.classList.contains('q--done'); });
+    if (done.length === qs.length) {
+      var ok = done.filter(function (x) { return x.getAttribute('data-ok') === '1'; }).length;
+      scoreT.textContent = 'Нәтиже: ' + qs.length + ' сұрақтың ' + ok + ' дұрыс';
+      score.hidden = false;
+      $('.q__fb', q).appendChild(doc.createTextNode(' Барлық сұраққа жауап берілді: ' + ok + '/' + qs.length + '.'));
+    }
+  });
+  $('#quiz-reset').addEventListener('click', function () {
+    form.reset();
+    qs.forEach(function (q) {
+      q.classList.remove('q--done');
+      q.removeAttribute('data-ok');
+      $('.q__fb', q).textContent = '';
+      $$('.q__opt', q).forEach(function (l) { l.classList.remove('is-right', 'is-wrong'); });
+      $$('input', q).forEach(function (r) { r.disabled = false; });
+    });
+    score.hidden = true;
+    $('input', qs[0]).focus();
+  });
+})();
