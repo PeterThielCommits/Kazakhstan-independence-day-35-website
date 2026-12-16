@@ -294,6 +294,7 @@
     var chron = chronEl.getBoundingClientRect();
     if (chron.bottom < line || chron.top > vh) active = null;
     var plan = measureMap(active, line, vh);
+    var sy = window.scrollY, prog = Math.max(0, Math.min(1, sy / Math.max(1, doc.documentElement.scrollHeight - vh)));
 
     var navActive = null;
     navTargets.forEach(function (sec, i) {
@@ -317,7 +318,35 @@
       curYear = active;
     }
     applyMap(plan);
+    goUpdate(sy > vh * 0.6, prog);
     if (navActive !== curNav) { setCurrent(curNav, false); setCurrent(navActive, true); curNav = navActive; }
+  }
+  // Айналдыру көмекшісі: басына оралу (оқу үлесі сақинамен) және шежіреде алдыңғы/келесі жылға өту
+  var go = $('#go'), goPrev = $('#go-prev'), goNext = $('#go-next'), goRing = $('#go circle'), goP = -1, goAim = null, goAt = 0;
+  function visYears() { return years.filter(function (y) { return !y.hidden; }); }
+  function goUpdate(showTop, prog) {
+    if (!go) return;
+    go.classList.toggle('is-top', showTop);
+    go.classList.toggle('is-yr', !!curYear);
+    // Сақина тек өз шеңберінде жаңарады: ата-ана элементтегі CSS айнымалысы әр кадрда стильді қайта есептетер еді
+    var p = Math.round(prog * 200) / 2;
+    if (showTop && p !== goP) { goP = p; goRing.style.strokeDashoffset = 100 - p; }
+    if (curYear) {
+      var v = visYears(), i = v.indexOf(curYear);
+      goPrev.disabled = i <= 0; goNext.disabled = i < 0 || i >= v.length - 1;
+    }
+  }
+  function goStep(dir) {
+    var v = visYears(), base = goAim && performance.now() - goAt < 1200 ? goAim : curYear, i = v.indexOf(base);
+    var t = v[i + dir];
+    if (i < 0 || !t) return;
+    goAim = t; goAt = performance.now();
+    t.scrollIntoView({ block: 'start' });
+  }
+  if (go) {
+    go.hidden = false;
+    goPrev.addEventListener('click', function () { goStep(-1); });
+    goNext.addEventListener('click', function () { goStep(1); });
   }
   // Шағын карта: шежіре оқылып жатқанда камера рельефтегі жолмен ағымдағы жылға ұшады
   var mm = $('#minimap'), mmOff = false, mmYear = null, mmH = 0, mmPos = '';
