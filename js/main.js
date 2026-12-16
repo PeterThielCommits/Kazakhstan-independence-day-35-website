@@ -496,7 +496,7 @@
     b.textContent = right ? 'Дұрыс. ' : 'Қате. ';
     fb.appendChild(b);
     if (!right) fb.appendChild(doc.createTextNode('Дұрыс жауап: ' + q.getAttribute('data-right') + '. '));
-    fb.appendChild(doc.createTextNode('Шежіреде: '));
+    fb.appendChild(doc.createTextNode(q.dataset.explanation + ' Шежіреде: '));
     var a = doc.createElement('a');
     a.href = '#' + id;
     a.textContent = titleOf(id);
@@ -517,6 +517,7 @@
     var right = input.value === answer;
     q.classList.add('q--done');
     q.setAttribute('data-ok', right ? '1' : '0');
+    if (window.recordAnswer) window.recordAnswer(q, input, right);
     $$('input', q).forEach(function (r) {
       if (r === input) r.closest('.q__opt').classList.add(right ? 'is-right' : 'is-wrong');
       else if (r.value === answer) r.closest('.q__opt').classList.add('is-right');
