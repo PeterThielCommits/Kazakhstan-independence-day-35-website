@@ -406,7 +406,7 @@
   }
 
   /* ---------- Пісіру: биіктік, жол, көлеңке ---------- */
-  var P = {}, G = {}, texH, texS, hdata, pinPos, litCount, SLAB_END, idxCount, wallCount;
+  var P = {}, G = {}, texH, texS, hdata, pinPos, litCount, SLAB_END, idxCount, idxLoCount, wallCount;
   function hRaw(i, j) {
     i = i < 0 ? 0 : i >= TW ? TW - 1 : i; j = j < 0 ? 0 : j >= TH ? TH - 1 : j;
     var o = (j * TW + i) * 4;
@@ -466,7 +466,17 @@
       idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d;
     }
     idxCount = idx.length;
-    G.terrain = vao(P.terrain, buffer(uvs), [['aUV', 2, 0]], 2, buffer(idx, gl.ELEMENT_ARRAY_BUFFER));
+    var uvBuf = buffer(uvs);
+    G.terrain = vao(P.terrain, uvBuf, [['aUV', 2, 0]], 2, buffer(idx, gl.ELEMENT_ARRAY_BUFFER));
+    // шағын карта үшін сирек тор (сол uv-лер): бүйір терезеде толық тор пиксельден ұсақ, айналдыруды ғана баяулатады
+    var st = (GX - 1) % 4 === 0 && (GZ - 1) % 4 === 0 ? 4 : 2, lo = new Uint32Array((GX - 1) * (GZ - 1) * 6 / (st * st));
+    q = 0;
+    for (j = 0; j < GZ - 1; j += st) for (i = 0; i < GX - 1; i += st) {
+      a = j * GX + i; b = a + st; c = a + st * GX; d = c + st;
+      lo[q++] = a; lo[q++] = c; lo[q++] = b; lo[q++] = b; lo[q++] = c; lo[q++] = d;
+    }
+    idxLoCount = q;
+    G.terrainLo = vao(P.terrain, uvBuf, [['aUV', 2, 0]], 2, buffer(lo, gl.ELEMENT_ARRAY_BUFFER));
 
     // қабырғалар: төрт жиек бойымен тігінен тілінген қима (биіктік текстурадан)
     var wall = [], NWX = TW / 2, NWZ = TH / 2;
@@ -705,8 +715,9 @@
     gl.uniform1f(pr.u.uAnim, animated ? 1 : 0);
     var mk = pathAt(folS);
     gl.uniform3f(pr.u.uMark, mk[0], mk[1], folAmt);
-    gl.bindVertexArray(G.terrain);
-    gl.drawElements(gl.TRIANGLES, idxCount, gl.UNSIGNED_INT, 0);
+    var lod = docked && folAmt > 0.5;
+    gl.bindVertexArray(lod ? G.terrainLo : G.terrain);
+    gl.drawElements(gl.TRIANGLES, lod ? idxLoCount : idxCount, gl.UNSIGNED_INT, 0);
 
     pr = P.wall;
     gl.useProgram(pr.p);
@@ -730,7 +741,8 @@
       var cb = clipOf(VP, p[0], p[1] * rise, p[2]);
       pts[y] = { x: x, y: yy, bx: (cb[0] + 1) / 2 * cw, by: (1 - cb[1]) / 2 * ch, vis: inFrame && !occluded(p[0], py, p[2], rise) };
     });
-    return animated || interacting() || settling || focusing || following;
+    // бүйір картада су мен тербеліс тоқтайды: кадр тек камера жылжығанда салынады, бет айналдыру жеңіл қалады
+    return (animated && !docked) || interacting() || settling || focusing || following;
   }
 
   function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -738,9 +750,11 @@
     raf = 0;
     if (!(visible || docked) || document.hidden || lost) return;
     var busy = interacting();
-    // Баяу қозғалыс (су, бұлт көлеңкесі) үшін 30 кадр/с жеткілікті; басқарғанда — толық жиілік
-    if (!busy && now - lastDraw < idleGap) { schedule(); return; }
-    if (lastDraw && !busy) {
+    // Баяу қозғалыс (су, бұлт көлеңкесі) үшін 30 кадр/с жеткілікті; басқарғанда — толық жиілік.
+    // Бүйір картада ~20 кадр/с: бет айналдыру үшін кадр уақыты босайды
+    var gap = docked ? Math.max(idleGap, 48) : idleGap;
+    if (!busy && now - lastDraw < gap) { schedule(); return; }
+    if (lastDraw && !busy && !docked) {
       if (now - lastDraw > idleGap + 25) slow++; else slow = Math.max(0, slow - 1);
       if (slow > 60) { slow = 0; if (idleGap < 60) idleGap = 60; else if (dpr > dprMin) { dpr = Math.max(dprMin, dpr - 0.25); resize(); } }
     }
