@@ -276,10 +276,21 @@
   var cur = null, raf = 0, last = 0;
   // Бастапқы көрініс [бұрылу, еңіс]: тиын бетімен, кітап жоғарыдан
   var VIEW = { coin: [0.25, 0.12], book: [0.35, 0.8] };
+  // Өлшем ResizeObserver арқылы сақталады: айналдыру кезінде әр кадрда беттің орналасуы қайта сұралмайды
   function size(f) {
+    if (f._wh) return f._wh;
     var r = f.querySelector('.m3d__stage').getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
     return [Math.max(1, Math.round(r.width * dpr)), Math.max(1, Math.round(r.height * dpr))];
   }
+  var ro = 'ResizeObserver' in window && new ResizeObserver(function (en) {
+    en.forEach(function (e) {
+      var f = e.target.closest('.m3d'), dpr = Math.min(window.devicePixelRatio || 1, 2), c = e.contentRect;
+      f._wh = [Math.max(1, Math.round(c.width * dpr)), Math.max(1, Math.round(c.height * dpr))];
+      if (f === cur) kick();
+    });
+  });
+  // Суретті PNG-ге айналдыру ауыр: оны айналдыру тынған сәтке қалдырамыз
+  var idle = window.requestIdleCallback ? function (fn) { requestIdleCallback(fn, { timeout: 800 }); } : function (fn) { setTimeout(fn, 120); };
   function draw(f) {
     var wh = size(f), w = wh[0], h = wh[1];
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -329,6 +340,7 @@
     var v0 = VIEW[f.getAttribute('data-model')] || [0.6, 0.32];
     f._st = { yaw: v0[0], pitch: v0[1], vy: 0, drag: null };
     var stage = f.querySelector('.m3d__stage');
+    if (ro) ro.observe(stage);
     stage.addEventListener('pointerdown', function (e) {
       activate(f);
       f._st.drag = { x: e.clientX, y: e.clientY }; f._st.vy = 0;
@@ -364,7 +376,7 @@
     en.forEach(function (e) {
       var f = e.target;
       if (e.isIntersecting) {
-        if (!f._posted) { f._posted = true; if (holder() !== f) poster(f); }
+        if (!f._posted) { f._posted = true; idle(function () { if (holder() !== f) poster(f); }); }
         if (e.intersectionRatio >= 0.5) activate(f);
       } else if (cur === f) { cur = null; }
     });
