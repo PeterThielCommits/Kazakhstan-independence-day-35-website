@@ -128,9 +128,12 @@
   function fold(s) {
     return s.toLocaleLowerCase('kk').replace(/[әқңғүұөһіёй]/g, function (c) { return FOLD[c]; }).replace(/\s+/g, ' ').trim();
   }
+  // Тек мазмұн: «Толығырақ», «Дереккөз» сияқты қызметтік сөздер әр жазбада бар, іздеуге кірмеуі керек
   var index = entries.map(function (el) {
     var yr = el.closest('.yr').getAttribute('data-year');
-    return { el: el, cat: el.getAttribute('data-cat'), text: fold(yr + ' ' + el.textContent) };
+    var text = $$('.entry__date, .entry__cat, .entry__title, .entry__sum, .entry__body > p:not(.entry__src-label)', el)
+      .map(function (n) { return n.textContent; }).join(' ');
+    return { el: el, cat: el.getAttribute('data-cat'), text: fold(yr + ' ' + text) };
   });
 
   chips.forEach(function (chip) {
