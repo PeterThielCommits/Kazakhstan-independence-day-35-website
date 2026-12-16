@@ -366,12 +366,22 @@ button { cursor: pointer; }
 }
 .ruler__end { align-self: flex-end; padding-bottom: 0; margin-bottom: 1.125rem; color: var(--hydro); }
 
-/* Рельеф пен траверс */
-.hero__stage {
-  position: relative;
-  margin: 0;
-  aspect-ratio: 16 / 10;
+/* Рельеф: үш өлшемді кенеп (WebGL) және оның қосалқы SVG көрінісі */
+.hero__fig { margin: 0; }
+.hero__stage { position: relative; }
+.view { position: relative; aspect-ratio: 3 / 2; }
+@media (min-width: 1024px) { .view { aspect-ratio: 4 / 3; } }
+.relief3d {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
 }
+.relief3d.is-drag { cursor: grabbing; }
+.is-3d .relief3d { display: block; }
+.is-3d .plane { display: none; }
 .plane {
   position: absolute;
   left: 7%; right: 7%;
@@ -410,8 +420,7 @@ button { cursor: pointer; }
   box-shadow: 0 0 0 1.5px var(--paper);
 }
 .hero__cap {
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
+  margin-top: .75rem;
   font-family: var(--f-label);
   font-size: .9375rem;
   line-height: 1.35;
@@ -449,18 +458,11 @@ button { cursor: pointer; }
 .bm--now:focus-visible { outline-color: var(--navy); }
 
 /* Реперлер JS орналастырмаған кезде (JS жоқ немесе мобильді) — рельеф астында чиптер қатары */
-.hero__stage:not(.is-placed) { aspect-ratio: auto; display: flex; flex-direction: column; gap: 1rem; }
-.hero__stage:not(.is-placed) .plane {
-  position: relative;
-  left: auto; right: auto; top: auto;
-  width: 86%;
-  margin: 1rem auto 2.5rem;
-}
-.hero__stage:not(.is-placed) .hero__cap { position: static; }
+.hero__stage:not(.is-placed) { display: flex; flex-direction: column; gap: 1rem; }
 @media (max-width: 767px) {
-  .hero__stage:not(.is-placed) .plane {
-    width: 88%;
-    margin: .5rem auto 0;
+  .view { aspect-ratio: 5 / 4; }
+  .plane {
+    left: 6%; right: 6%; top: 6%;
     transform: perspective(900px) rotateX(35deg) rotateZ(-8deg);
   }
 }
@@ -492,7 +494,6 @@ button { cursor: pointer; }
 .hero__stage.is-placed li[data-side="right"] .bm::after { left: auto; right: 100%; }
 .hero__stage.is-placed li[data-side="left"] .bm::after { left: 100%; }
 @media (max-width: 1023px) {
-  .hero__stage.is-placed { aspect-ratio: 16 / 8.5; }
   .hero__stage.is-placed .plane { top: -9%; }
 }
 
@@ -503,6 +504,7 @@ button { cursor: pointer; }
 .is-landing .relief__stations,
 .is-landing .anchor { animation: fade-in .35s 1s ease-out both; }
 .is-landing .bms { animation: fade-in .35s 1.05s ease-out both; }
+.is-3d.is-landing .bms { animation: fade-in .5s 2.2s ease-out both; }
 @keyframes plane-land {
   from { transform: perspective(1400px) rotateX(70deg) rotateZ(-10deg) translateY(-6%); opacity: 0; }
 }
@@ -1133,7 +1135,7 @@ button { cursor: pointer; }
 }
 
 @media print {
-  .hdr, .rn-wrap, .controls, .hero__stage, .ruler, .here__links, .ftr__top { display: none !important; }
+  .hdr, .rn-wrap, .controls, .hero__fig, .ruler, .here__links, .ftr__top { display: none !important; }
   .sheet { --tint: #fff; }
 }
 
