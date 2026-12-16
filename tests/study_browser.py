@@ -16,6 +16,8 @@ with sync_playwright() as p:
         a=ctx.new_page()
         a.set_default_timeout(45000 if os.getenv('GL') else 9000)
         errors=[]
+        a.on('response',lambda response:errors.append(f'{response.status} {response.url}')
+             if response.url.startswith(url) and response.status>=400 else None)
         a.on('pageerror',lambda e:errors.append(str(e)))
         a.on('console',lambda m:print(m.text[:160]) if m.type=='error' else None)
         language=['kk','ru','en'][lang]

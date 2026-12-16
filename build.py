@@ -94,7 +94,7 @@ def quiz(q,n):
 
 def reader(data,sources,lang):
     title,source,skip,quiztitle=('Хроника независимости','Источники','К событиям','Самопроверка') if lang=='ru' else ('Chronicle of Independence','Sources','Skip to events','Self-check')
-    yield f'''<!doctype html><html lang="{lang}" class="no-js"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><link rel="stylesheet" href="css/style.css"><script defer src="js/language.js"></script><body class="reader"><a class="skip" href="#main">{skip}</a><nav>{langs(lang)}</nav><h1>{title}</h1><main id="main">'''
+    yield f'''<!doctype html><html lang="{lang}" class="no-js"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="css/style.css"><script defer src="js/language.js"></script><body class="reader"><a class="skip" href="#main">{skip}</a><nav>{langs(lang)}</nav><h1>{title}</h1><main id="main">'''
     study_label='Начать исследование' if lang=='ru' else 'Start exploring'
     yield f'<p><a href="index.html?study-lang={lang}#study">{study_label}</a></p>'
     for p in data['periods']:
