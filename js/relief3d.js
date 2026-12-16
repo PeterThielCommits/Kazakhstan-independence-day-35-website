@@ -741,6 +741,11 @@
       var cb = clipOf(VP, p[0], p[1] * rise, p[2]);
       pts[y] = { x: x, y: yy, bx: (cb[0] + 1) / 2 * cw, by: (1 - cb[1]) / 2 * ch, vis: inFrame && !occluded(p[0], py, p[2], rise) };
     });
+    if (API.studyYears) API.studyYears.forEach(function (year) {
+      var v = pathAt((year - 1991) / 35);
+      var projected = clipOf(VP, v[0], land(v[0], v[1]) * rise, v[1]);
+      pts[year + '-study'] = { x: (1 + projected[0]) * cw / 2, y: (1 - projected[1]) * ch / 2 };
+    });
     // бүйір картада су мен тербеліс тоқтайды: кадр тек камера жылжығанда салынады, бет айналдыру жеңіл қалады
     return (animated && !docked) || interacting() || settling || focusing || following;
   }

@@ -2,6 +2,7 @@ import json
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from urllib.parse import urlsplit
 from lxml import html
 from jsonschema import ValidationError, Draft202012Validator
 from build import load,render
@@ -33,7 +34,11 @@ class Build(unittest.TestCase):
                 if url.startswith('#'):
                     self.assertIn(url[1:],ids)
                 elif not url.startswith('https://'):
-                    self.assertTrue(Path(url).is_file(),url)
+                    target=urlsplit(url)
+                    self.assertTrue(Path(target.path).is_file(),url)
+                    if target.fragment:
+                        target_ids=html.fromstring(Path(target.path).read_text()).xpath('//@id')
+                        self.assertIn(target.fragment,target_ids,url)
             for label in doc.xpath('//@aria-labelledby|//@aria-controls'):
                 self.assertTrue(set(label.split())<=set(ids),label)
 

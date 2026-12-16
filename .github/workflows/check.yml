@@ -17,5 +17,7 @@ jobs:
           node-version: 20
       - name: Жазбалар, күндер, дереккөздер және сілтемелер
         run: node tools/check.js
+      - name: Зерттеу тапсырмаларын тексеру
+        run: node --test tests/course.test.js
       - name: JS синтаксисі
         run: for f in js/*.js tools/*.js; do node --check "$f"; done
