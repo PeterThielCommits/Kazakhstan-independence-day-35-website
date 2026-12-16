@@ -64,7 +64,10 @@
       <h1 class="hero__title" id="hero-title">Тәуел&shy;сіздік шежіресі</h1>
       <p class="hero__years"><span>1991</span><span class="hero__dash" aria-hidden="true"></span><span class="vh">–</span><span>2026</span></p>
       <p class="hero__lead">Қазақстанның 35 жылдық тәуелсіз жолы: әр күні мен оқиғасы дереккөзімен расталған интерактивті шежіре.</p>
-      <a class="btn" href="#shezhire">Шежірені ашу<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ext"></use></svg></a>
+      <div class="hero__acts">
+        <a class="btn" href="#shezhire">Шежірені ашу<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ext"></use></svg></a>
+        <button class="btn btn--ghost hero__tour" type="button" id="tour-start" aria-controls="tour" hidden>Жылдам шолу<span class="hero__tour-t">1 минут</span></button>
+      </div>
     </div>
     <figure class="hero__fig">
     <div class="hero__stage" id="stage">
@@ -533,6 +536,16 @@
 </section>
 
 </main>
+<div class="tour" id="tour" role="region" aria-label="Сайтқа жылдам шолу" hidden>
+  <div class="tour__top"><p class="tour__step" id="tour-step"></p><button class="tour__x" type="button" id="tour-x" aria-label="Шолуды аяқтау" title="Шолуды аяқтау (Esc)"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button></div>
+  <p class="tour__text" id="tour-text" aria-live="polite"></p>
+  <div class="tour__bar" aria-hidden="true"><span class="tour__fill" id="tour-fill"></span></div>
+  <div class="tour__ctl">
+    <button class="tour__btn" type="button" id="tour-prev">Артқа</button>
+    <button class="tour__btn tour__btn--main" type="button" id="tour-play" aria-pressed="false">Кідірту</button>
+    <button class="tour__btn" type="button" id="tour-next">Алға</button>
+  </div>
+</div>
 <dialog class="lb" id="lb" aria-label="Мұрағат суреті">
   <button class="lb__x" type="button" aria-label="Жабу"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>
   <div class="lb__stage"><img alt=""></div>

@@ -430,4 +430,101 @@
   selB.addEventListener('change', compare);
   $('#cmp-swap').addEventListener('click', function () { var t = selA.value; selA.value = selB.value; selB.value = t; compare(); });
   compare();
+
+  /* =====================================================================
+     Жылдам шолу: бір түймемен шамамен бір минуттық тур
+     ===================================================================== */
+  var STEPS = [
+    ['#stage', 'Басты экран: 36 жылдың жолы 3D-рельеф ретінде. Картаны айналдырып, жақындатуға болады, белгілер жазбаларға апарады.'],
+    ['#algy-soz', 'Алғы сөз: шежіре неден тұрады және дереккөздер қалай таңдалды.'],
+    ['.rn', 'Кезеңдер мен жылдар сызғышы: кез келген жылға бір басумен өтуге болады.'],
+    ['#y1991', 'Шежіре 1991 жылдан басталады. Кең экранда оң жақтағы шағын карта оқылып жатқан жылға ұшады.'],
+    ['#e-2015-09-02 .ph', 'Мұрағат суреттері айналдырғанда пайда болады, басса толық экранда ашылады. Авторы мен лицензиясы көрсетілген.'],
+    ['#e-2017-06-10 .m3d', 'Шартты 3D-модельдер: сүйреп немесе көрсеткі пернелерімен айналдыруға болады.'],
+    ['#y2026', '2026 жыл: жаңа Конституция және тәуелсіздікке 35 жыл.'],
+    ['#tekser', 'Өзіңді тексер: шежіре бойынша алты сұрақ.'],
+    ['#oyna', 'Шежіремен ойна: сенің жылың, «Ретімен қой» ойыны және екі жылды салыстыру.'],
+    ['#derekkozder', 'Әр дерек дереккөзге сілтемемен расталған. Шолу аяқталды.']
+  ];
+  var STEP_MS = 6500;
+  var tour = $('#tour'), tStart = $('#tour-start'), tStep = $('#tour-step'), tText = $('#tour-text'), tFill = $('#tour-fill'),
+    tPlay = $('#tour-play'), tPrev = $('#tour-prev'), tNext = $('#tour-next'), tX = $('#tour-x');
+  if (!tour || !tStart) return;
+  var ti = -1, tPaused = false, tElapsed = 0, tLast = 0, tRaf = 0, tTarget = null, tAuto = 0;
+  function shown(sel) { var n = $(sel); return n && n.getClientRects().length ? n : null; }
+  function tGo(i) {
+    // Көрінбейтін нысана (мысалы, сүзгімен жасырылған жазба) өткізіліп жіберіледі
+    var dir = i < ti ? -1 : 1;
+    while (i >= 0 && i < STEPS.length && !shown(STEPS[i][0])) i += dir;
+    if (i >= STEPS.length) { tEnd(); return; }
+    if (i < 0) return;
+    ti = i; tElapsed = 0; tLast = 0;
+    if (tTarget) tTarget.classList.remove('is-tour');
+    tTarget = $(STEPS[i][0]);
+    tTarget.classList.add('is-tour');
+    var h = tTarget.getBoundingClientRect().height;
+    tAuto = Date.now();
+    tTarget.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: h < innerHeight * 0.55 ? 'center' : 'start' });
+    tStep.textContent = 'Шолу · ' + (i + 1) + ' / ' + STEPS.length;
+    tText.textContent = STEPS[i][1];
+    tPrev.disabled = i === 0;
+    tNext.textContent = i === STEPS.length - 1 ? 'Аяқтау' : 'Алға';
+    tFill.style.transform = 'scaleX(0)';
+  }
+  function tTick(now) {
+    tRaf = 0;
+    if (tour.hidden) return;
+    if (!tPaused) {
+      tElapsed += tLast ? now - tLast : 0;
+      tFill.style.transform = 'scaleX(' + Math.min(1, tElapsed / STEP_MS) + ')';
+      if (tElapsed >= STEP_MS) {
+        if (ti === STEPS.length - 1) { tEnd(); return; }
+        tGo(ti + 1);
+      }
+    }
+    tLast = tPaused ? 0 : now;
+    tRaf = requestAnimationFrame(tTick);
+  }
+  function tPause(p) {
+    tPaused = p;
+    tPlay.textContent = p ? 'Жалғастыру' : 'Кідірту';
+    tPlay.setAttribute('aria-pressed', String(p));
+    tour.classList.toggle('is-paused', p);
+  }
+  function tBegin() {
+    tour.hidden = false;
+    doc.documentElement.classList.add('is-touring');
+    ti = -1; tPause(false);
+    tGo(0);
+    tPlay.focus({ preventScroll: true });
+    if (!tRaf) tRaf = requestAnimationFrame(tTick);
+  }
+  function tEnd() {
+    if (tour.hidden) return;
+    tour.hidden = true;
+    doc.documentElement.classList.remove('is-touring');
+    if (tTarget) tTarget.classList.remove('is-tour');
+    tTarget = null; ti = -1;
+    if (tRaf) cancelAnimationFrame(tRaf);
+    tRaf = 0;
+    tStart.focus({ preventScroll: true });
+  }
+  tStart.hidden = false;
+  tStart.addEventListener('click', tBegin);
+  tX.addEventListener('click', tEnd);
+  tPlay.addEventListener('click', function () { tPause(!tPaused); });
+  tPrev.addEventListener('click', function () { tGo(ti - 1); });
+  tNext.addEventListener('click', function () { if (ti === STEPS.length - 1) tEnd(); else tGo(ti + 1); });
+  doc.addEventListener('keydown', function (e) {
+    if (tour.hidden) return;
+    if (e.key === 'Escape') { tEnd(); return; }
+    // Пайдаланушы беттің өзімен әрекеттессе, тур кідіреді
+    if (!tour.contains(e.target) && !e.altKey && !e.ctrlKey && !e.metaKey) tPause(true);
+  });
+  ['wheel', 'touchstart'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (!tour.hidden && Date.now() - tAuto > 400 && !tour.contains(e.target)) tPause(true);
+    }, { passive: true });
+  });
+  doc.addEventListener('visibilitychange', function () { if (doc.hidden && !tour.hidden) tPause(true); });
 })();
