@@ -711,6 +711,10 @@ button { cursor: pointer; }
 @media (min-width: 768px) and (max-width: 1099px) {
   .rn__name { display: none; }
 }
+/* Кең экранда кезең атауы толық көрінсін: жылдары төмендегі жыл қатарында бар */
+@media (min-width: 1100px) {
+  .rn__span { display: none; }
+}
 
 /* Карта парақтары (кезеңдер) */
 .sheet { border-bottom: 1px solid var(--line-2); }
