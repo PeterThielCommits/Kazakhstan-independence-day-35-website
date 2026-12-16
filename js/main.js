@@ -38,59 +38,82 @@
   var stage = $('#stage');
   var plane = $('.plane', stage);
   var bmItems = $$('.bms li', stage);
+  var R = window.Relief3D; // үш өлшемді рельеф (relief3d.js); WebGL2 болмаса — SVG көрінісі
 
-  function placeBenchmarks() {
+  // Реперлердің экрандағы нүктелері (stage координатасында): 3D проекциясынан немесе SVG-нүктелерден
+  function anchorPoints(s) {
+    if (R && R.active) return R.points();
+    var o = {};
+    $$('.anchor', plane).forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      o[el.getAttribute('data-y')] = { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top };
+    });
+    return o;
+  }
+
+  // force — толық қайта орналастыру (өлшем мен жақты қайта таңдау); әйтпесе камера қозғалғанда жақ тұрақты қалады
+  function placeBenchmarks(force) {
     if (!wide.matches) {
-      stage.classList.remove('is-placed');
-      bmItems.forEach(function (li) { li.style.left = li.style.top = ''; li.removeAttribute('data-side'); });
+      if (stage.classList.contains('is-placed')) {
+        stage.classList.remove('is-placed');
+        bmItems.forEach(function (li) { li.style.left = li.style.top = ''; li.removeAttribute('data-side'); li._w = 0; });
+      }
       return;
     }
     stage.classList.add('is-placed');
     var s = stage.getBoundingClientRect();
+    var pts = anchorPoints(s);
     // Реперлердің өз нүктелері де жазудың астында қалмауы керек
-    var placed = $$('.anchor', plane).map(function (el) {
-      var r = el.getBoundingClientRect();
-      return { l: r.left - s.left, r: r.right - s.left, t: r.top - s.top, b: r.bottom - s.top };
+    var placed = Object.keys(pts).map(function (k) {
+      return { l: pts[k].x - 9, r: pts[k].x + 9, t: pts[k].y - 9, b: pts[k].y + 9 };
     });
-    // Жазуды нүктенің үстіне не астына қоямыз: қай жақта басқа жазумен қабаттасу аз болса, сол жақ
-    function overlap(b) {
-      return placed.reduce(function (sum, p) {
+    // Қай жақта басқа жазумен қабаттасу аз болса, жазу сол жаққа қойылады
+    function cost(b, order) {
+      var sum = 0;
+      placed.forEach(function (p) {
         var w = Math.min(b.r, p.r) - Math.max(b.l, p.l) + 6;
         var h = Math.min(b.b, p.b) - Math.max(b.t, p.t) + 6;
-        return sum + (w > 0 && h > 0 ? w * h : 0);
-      }, 0);
+        if (w > 0 && h > 0) sum += w * h;
+      });
+      var outside = Math.max(0, -b.l) + Math.max(0, b.r - s.width) + Math.max(0, -b.t) + Math.max(0, b.b - s.height);
+      return sum + outside * 100 + order; // тең жағдайда үсті, сосын асты
     }
     bmItems.forEach(function (li) {
       var a = $('.bm', li);
-      var anchor = $('.anchor[data-y="' + a.getAttribute('data-y') + '"]', plane);
-      var r = anchor.getBoundingClientRect();
-      var x = r.left + r.width / 2 - s.left;
-      var y = r.top + r.height / 2 - s.top;
-      li.style.left = x + 'px';
-      li.style.top = y + 'px';
-      var w = a.offsetWidth, h = a.offsetHeight, gap = 14;
+      var p = pts[a.getAttribute('data-y')];
+      if (!p) return;
+      li.style.left = p.x + 'px';
+      li.style.top = p.y + 'px';
+      if (force || !li._w) { li._w = a.offsetWidth; li._h = a.offsetHeight; }
+      var w = li._w, h = li._h, gap = 14, x = p.x, y = p.y;
       var sides = {
         above: { l: x - w / 2, r: x + w / 2, t: y - gap - h, b: y - gap },
         below: { l: x - w / 2, r: x + w / 2, t: y + gap, b: y + gap + h },
         right: { l: x + gap, r: x + gap + w, t: y - h / 2, b: y + h / 2 },
         left: { l: x - gap - w, r: x - gap, t: y - h / 2, b: y + h / 2 }
       };
-      var best = 'above', bestCost = Infinity;
+      var best = 'above', bestCost = Infinity, costs = {};
       Object.keys(sides).forEach(function (k, i) {
-        var b = sides[k];
-        var outside = Math.max(0, -b.l) + Math.max(0, b.r - s.width) + Math.max(0, -b.t);
-        var cost = overlap(b) + outside * 100 + i; // тең жағдайда үсті, сосын асты
-        if (cost < bestCost) { bestCost = cost; best = k; }
+        costs[k] = cost(sides[k], i);
+        if (costs[k] < bestCost) { bestCost = costs[k]; best = k; }
       });
-      li.setAttribute('data-side', best);
+      var prev = li.getAttribute('data-side');
+      // Камера айналғанда жазу секіріп жүрмеуі үшін: бұрынғы жақ айтарлықтай нашар болмаса, сол қалады
+      if (!force && prev && costs[prev] <= bestCost + 60) best = prev;
+      if (best !== prev) li.setAttribute('data-side', best);
       placed.push(sides[best]);
     });
   }
 
-  placeBenchmarks();
+  placeBenchmarks(true);
   if (!reduceMotion.matches) {
     stage.classList.add('is-landing');
-    setTimeout(function () { stage.classList.remove('is-landing'); }, 1450);
+    setTimeout(function () { stage.classList.remove('is-landing'); }, R && R.active ? 2900 : 1450);
+  }
+  if (R) {
+    R.onMove = function () { if (R.active) placeBenchmarks(false); };
+    R.onReady = function () { placeBenchmarks(true); };
+    R.onFail = function () { placeBenchmarks(true); };
   }
   var placeQueued = false;
   function queuePlace() {
@@ -103,7 +126,7 @@
         plane.addEventListener('animationend', queuePlace, { once: true });
         return;
       }
-      placeBenchmarks();
+      placeBenchmarks(true);
     });
   }
   if ('ResizeObserver' in window) new ResizeObserver(queuePlace).observe(stage.parentNode);
