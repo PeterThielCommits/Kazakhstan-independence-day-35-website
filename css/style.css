@@ -1490,3 +1490,41 @@ html.is-touring { scroll-padding-bottom: 13rem; }
   .ord__i { grid-template-columns: auto minmax(0, 1fr) auto; padding-left: .5rem; }
   .ord__grip { display: none; }
 }
+
+/* ---------- Айналдыру көмекшісі: жыл бойынша көрсеткілер және басына оралу ---------- */
+.go {
+  position: fixed; z-index: 35;
+  right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: center; gap: .5rem;
+  pointer-events: none;
+}
+.go__b {
+  position: relative; display: grid; place-items: center;
+  width: 3rem; height: 3rem; padding: 0;
+  border: 1px solid var(--line-2); border-radius: 50%;
+  background: rgba(243, 248, 250, .94); color: var(--ink);
+  box-shadow: 0 10px 24px -14px rgba(10, 42, 61, .55);
+  opacity: 0; visibility: hidden; transform: translateY(.75rem) scale(.9);
+  transition: opacity .25s var(--ease-out), transform .25s var(--ease-out), visibility 0s .25s, background-color .15s;
+  pointer-events: auto; cursor: pointer; text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.go__b svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.go__b .go__dn { transform: rotate(180deg); }
+.go__b:hover { background: #fff; }
+.go__b:focus-visible { outline: 3px solid var(--hydro); outline-offset: 3px; }
+.go__b:disabled { color: var(--ink-2); cursor: default; }
+.go__b:disabled svg { opacity: .35; }
+.go__top { border-color: transparent; background: var(--navy); color: #fff; }
+.go__top:hover { background: var(--night); }
+.go__top .go__ring { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); transform: rotate(-90deg); stroke-width: 3; }
+.go__ring circle { fill: none; stroke: var(--gold); stroke-dasharray: 100; stroke-dashoffset: 100; }
+.go.is-top .go__top, .go.is-yr .go__yr {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity .25s var(--ease-out), transform .25s var(--ease-out), visibility 0s, background-color .15s;
+}
+html.is-touring .go { display: none; }
+@media (hover: none) { .go__b:hover { background: rgba(243, 248, 250, .94); } .go__top:hover { background: var(--navy); } }
+@media (max-width: 767px) { .go__yr { display: none; } }
+@media (prefers-reduced-motion: reduce) { .go__b, .go.is-top .go__top, .go.is-yr .go__yr { transition: none; transform: none; } }
+@media print { .go { display: none !important; } }
