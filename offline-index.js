@@ -1,4 +1,4 @@
-const release = "da6e3b141fc34b11da47";
+const release = "84b9f9c07c95a67fa9df";
 const packages = {
   "base": [
     [
@@ -98,13 +98,18 @@ const packages = {
     ],
     [
       "css/style.css",
-      63034,
-      "d9e664dae425af8165aeb272aeda4e6063e51df555c79bcfc21d714c3eabb583"
+      64514,
+      "1bc38cfff9df1ba2c38851d6afb0375fbca2db4cd3356fd640e71d1b6597475a"
     ],
     [
       "js/atlas.js",
       12978,
       "4f4237d6f6d7005e82316d8a345ceac9b56002b694299db88b218f928150c273"
+    ],
+    [
+      "js/bowl.js",
+      13047,
+      "5d1e38b7103b0b2db13609a27028db9fb42ef47aa60f24923c1cdc6173efbec9"
     ],
     [
       "js/course.js",
@@ -195,8 +200,8 @@ const packages = {
   "chronicle": [
     [
       "index.html",
-      201753,
-      "d6346e9e8e26e70bbdce98810fc9a3415b98dca6f36e032881b2c7b005b0c3c6"
+      202436,
+      "1901d74d0c556705df6bc9ecfc4c7becb469df25334e054a22f6f10a161d5565"
     ]
   ],
   "ru": [
