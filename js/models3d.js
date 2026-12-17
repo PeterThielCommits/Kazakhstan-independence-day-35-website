@@ -85,6 +85,25 @@
 
   /* ---------- Модельдер (жалпылама кескін, мемлекеттік рәміздерсіз) ---------- */
   var BUILD = {
+    yurt: function (m) {
+      m.lathe([[.48,0],[.48,.35],[.39,.46],[.14,.61],[.12,.64]],48,PAPER);
+      for (var i=0;i<24;i++) {
+        var a=i*Math.PI/12;
+        m.rod([.48*Math.sin(a),.35,.48*Math.cos(a)],[.12*Math.sin(a),.64,.12*Math.cos(a)],.008,GOLD,6);
+      }
+      m.lathe([[.49,.29],[.49,.33]],48,SKY);
+      m.lathe([[.14,.61],[.14,.65],[.105,.65]],32,RED);
+      m.box([0,.15,.48],[.106,.15,.02],NAVY);
+    },
+    rocket: function (m) {
+      m.lathe([[.11,0],[.07,.12],[.10,.14],[.10,.86],[.14,.93],[.14,1.09],[0,1.33]],32,WHITE);
+      m.lathe([[.102,.68],[.102,.77]],32,SKY);
+      for(var i=0;i<4;i++){
+        var off=[.18*Math.sin(i*Math.PI/2),0,.18*Math.cos(i*Math.PI/2)];
+        m.lathe([[.085,0],[.06,.1],[.08,.13],[.08,.46],[0,.68]],24,STEEL,off);
+        m.lathe([[.082,.12],[.082,.17]],24,RED,off);
+      }
+    },
     // Ашық кітап: мұқаба, беттер, түптеме, алтын өрнек жолақтары
     book: function (m) {
       var tilt = 0.16;
@@ -144,7 +163,11 @@
     // Шар тәрізді павильон: шыны шар, алтын меридиандар мен параллельдер, тұғыр
     sphere: function (m) {
       m.lathe([[0.4, 0], [0.4, 0.05], [0.22, 0.08], [0.22, 0.2], [0, 0.2]], 48, STEEL, null, true);
-      m.sphere([0, 0.62, 0], 0.44, GLASS, 48);
+      m.rod([0,.18,0],[0,1,0],.052,NAVY,16);
+      for(var floor=1;floor<=6;floor++){
+        var h=.22+floor*.11, radius=Math.sqrt(.41*.41-(h-.62)*(h-.62));
+        m.lathe([[radius,h],[radius,h+.012],[0,h+.012]],32,STEEL);
+      }
       var R = 0.447, i, k;
       for (i = 0; i < 12; i++) {
         var a = i / 12 * Math.PI * 2;
@@ -161,6 +184,8 @@
           m.rod([r * Math.cos(a0), 0.62 + y, r * Math.sin(a0)], [r * Math.cos(a1), 0.62 + y, r * Math.sin(a1)], 0.006, GOLD, 6);
         }
       }
+      m.shell=m.v.length/9;
+      m.sphere([0, 0.62, 0], 0.44, GLASS, 48);
     },
     // Теңіздегі мұнай платформасы: тіректер, палуба, мұнара, тікұшақ алаңы
     rig: function (m) {
@@ -217,27 +242,28 @@
   /* ---------- Шейдер ---------- */
   var VS = '#version 300 es\nin vec3 aP;in vec3 aN;in vec3 aC;uniform mat4 uM,uVP;out vec3 vN;out vec3 vC;out vec3 vW;' +
     'void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=mat3(uM)*aN;vC=aC;gl_Position=uVP*w;}';
-  var FS = '#version 300 es\nprecision highp float;in vec3 vN;in vec3 vC;in vec3 vW;uniform vec3 uEye;out vec4 o;' +
+  var FS = '#version 300 es\nprecision highp float;in vec3 vN;in vec3 vC;in vec3 vW;uniform vec3 uEye;uniform float uAlpha;out vec4 o;' +
     'void main(){vec3 n=normalize(vN);vec3 v=normalize(uEye-vW);if(dot(n,v)<0.)n=-n;' +
     'vec3 L=normalize(vec3(-.55,.75,.6)),F=normalize(vec3(.7,.2,.4));vec3 c=pow(vC,vec3(2.2));' +
     'float d=max(dot(n,L),0.),f=max(dot(n,F),0.),sp=pow(max(dot(reflect(-L,n),v),0.),48.),rim=pow(1.-max(dot(n,v),0.),3.);' +
     'vec3 l=c*(vec3(1.,.95,.86)*1.35*d+vec3(.55,.68,.8)*.45*f+mix(vec3(.16,.2,.26),vec3(.42,.5,.6),n.y*.5+.5))+vec3(1.)*sp*.4+vec3(.6,.8,.9)*rim*.22;' +
-    'o=vec4(pow(l/(1.+l*.1),vec3(1./2.2)),1.);}';
+    'o=vec4(pow(l/(1.+l*.1),vec3(1./2.2)),uAlpha);}';
   function sh(t, src) {
     var s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     return s;
   }
-  var prog;
-  try {
+  var prog, U = {};
+  function init() {
     prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  } catch (e) { if (window.console) console.warn('Models3D', e); return; }
-  var U = {};
-  ['uM', 'uVP', 'uEye'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
 
+  ['uM', 'uVP', 'uEye', 'uAlpha'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+
+  }
+  try {init();} catch(e){return;}
   var meshes = {};
   function meshOf(name) {
     if (meshes[name]) return meshes[name];
@@ -251,7 +277,7 @@
     gl.bindVertexArray(null);
     var lo = [9, 9, 9], hi = [-9, -9, -9];
     for (var i = 0; i < data.length; i += 9) for (var k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], data[i + k]); hi[k] = Math.max(hi[k], data[i + k]); }
-    return (meshes[name] = { vao: vao, n: data.length / 9, c: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2],
+    return (meshes[name] = { vao: vao, shell:m.shell, n: data.length / 9, c: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2],
       r: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 });
   }
 
@@ -300,12 +326,24 @@
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     gl.useProgram(prog);
     // Модель кадрға толық сыюы үшін қашықтық тар өлшемге қарай таңдалады
-    var fov = 0.6, asp = w / h, half = Math.atan(Math.tan(fov / 2) * Math.min(1, asp)), d = mesh.r / Math.sin(half) * 1.04;
+    var fov = 0.6, asp = w / h, half = Math.atan(Math.tan(fov / 2) * Math.min(1, asp)), d = mesh.r / Math.sin(half) * 1.04 / (st.zoom || 1);
     var e = [0, mesh.c[1] + d * Math.sin(st.pitch), d * Math.cos(st.pitch)];
     gl.uniformMatrix4fv(U.uVP, false, mul(persp(fov, asp, d * 0.1, d * 4), look(e, mesh.c)));
     gl.uniformMatrix4fv(U.uM, false, mul(rotY(st.yaw), (function () { var t = new Float32Array(16); t[0] = t[5] = t[10] = t[15] = 1; t[12] = -mesh.c[0]; t[14] = -mesh.c[2]; return t; })()));
     gl.uniform3fv(U.uEye, e);
-    gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.n); gl.bindVertexArray(null);
+    gl.bindVertexArray(mesh.vao);
+    gl.uniform1f(U.uAlpha,1);
+    gl.drawArrays(gl.TRIANGLES,0,mesh.shell || mesh.n);
+    if(mesh.shell){
+      if(!document.body.classList.contains('eco')){
+        gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform1f(U.uAlpha,.38);
+        gl.enable(gl.CULL_FACE);
+      }
+      gl.drawArrays(gl.TRIANGLES,mesh.shell,mesh.n-mesh.shell);
+      gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+    }
+    gl.bindVertexArray(null);
   }
   function holder() { var p = canvas.parentNode; return p && p.closest('.m3d'); }
   // Модельдің суреті: холст басқа модельге көшкенде орнында қалады
@@ -317,26 +355,26 @@
   }
   function frame(now) {
     raf = 0;
-    if (!cur || document.hidden) { last = 0; return; }
+    if (!cur || !cur.isConnected || document.hidden) { last = 0; return; }
     var st = cur._st, dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
-    if (!st.drag) st.yaw += (reduce.matches ? 0 : dt * 0.35) + st.vy;
+    if (!st.drag) st.yaw += reduce.matches ? 0 : st.vy;
     st.vy *= Math.pow(0.9, dt * 60);
     if (Math.abs(st.vy) < 1e-4) st.vy = 0;
     draw(cur);
-    if (!reduce.matches || st.drag || st.vy) raf = requestAnimationFrame(frame);
+    if (!reduce.matches && st.vy && !st.drag) raf = requestAnimationFrame(frame);
   }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function activate(f) {
     if (cur !== f) {
       var hf = holder();
-      if (hf && hf !== f) poster(hf);
+      if (hf && hf !== f && hf.isConnected && hf.clientWidth) poster(hf);
       cur = f; last = 0;
       f.querySelector('.m3d__stage').appendChild(canvas);
     }
     kick();
   }
 
-  figs.forEach(function (f) {
+  function mount(f) {
     var v0 = VIEW[f.getAttribute('data-model')] || [0.6, 0.32];
     f._st = { yaw: v0[0], pitch: v0[1], vy: 0, drag: null };
     var stage = f.querySelector('.m3d__stage');
@@ -369,7 +407,8 @@
     });
     stage.addEventListener('focus', function () { activate(f); });
     f.classList.add('is-on');
-  });
+  }
+  figs.forEach(mount);
 
   // Экранға шыққан модель «тірі» болады; алғаш жақындағанда оның суреті дайындалады
   var io = new IntersectionObserver(function (en) {
@@ -377,14 +416,45 @@
       var f = e.target;
       if (e.isIntersecting) {
         if (!f._posted) { f._posted = true; idle(function () { if (holder() !== f) poster(f); }); }
-        if (e.intersectionRatio >= 0.5) activate(f);
+        if (e.intersectionRatio >= 0.5 && !document.querySelector('dialog.atlas[open] .model')) activate(f);
       } else if (cur === f) { cur = null; }
     });
   }, { threshold: [0, 0.5], rootMargin: '200px 0px' });
   figs.forEach(function (f) { io.observe(f); });
   document.addEventListener('visibilitychange', kick);
   if (reduce.addEventListener) reduce.addEventListener('change', kick);
-  canvas.addEventListener('webglcontextlost', function (e) {
+  var museum;
+  var ro = new ResizeObserver(kick);
+  window.showModel = function(f,action){
+    if (!f) {
+      ro.disconnect(); museum = null;
+      if (cur && !cur.isConnected) cur = null;
+      if (!canvas.isConnected) canvas.remove();
+      return;
+    }
+    if(gl.isContextLost())return;
+    if(museum!==f){
+      ro.disconnect(); museum=f;
+
+      ro.observe(f); mount(f);
+    }
+    var st=f._st;
+    if(action==='reset'||action==='front'||action==='back'){
+      var view=VIEW[f.dataset.model]||[.6,.32];
+      st.yaw=action==='reset'?view[0]:action==='front'?0:Math.PI;
+      st.pitch=action==='reset'?view[1]:action==='front'?.23:.88;
+      st.zoom=action==='reset'?1:1.55; st.vy=0;
+    }
+    if(action==='in'||action==='out')st.zoom=Math.min(2.6,Math.max(.7,(st.zoom||1)*(action==='in'?1.25:.8)));
+    if(action==='turn')st.yaw+=Math.PI/4;
+    activate(f);draw(f);return canvas;
+  };
+  canvas.addEventListener('webglcontextrestored', function(){
+    init();meshes={};
+    figs.forEach(function(f){f.classList.add('is-on');f._posted=false;io.unobserve(f);io.observe(f);});
+    if(museum && museum.isConnected)activate(museum);
+  });
+  canvas.addEventListener('webglcontextlost' , function (e) {
     e.preventDefault(); cur = null;
     figs.forEach(function (f) { if (!f.querySelector('.m3d__poster').getAttribute('src')) f.classList.remove('is-on'); });
     if (canvas.parentNode) canvas.parentNode.removeChild(canvas);

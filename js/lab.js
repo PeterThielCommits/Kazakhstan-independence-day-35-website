@@ -192,8 +192,8 @@
     else if (by === FIRST) sum.textContent = 'Сен Тәуелсіздік жарияланған жылы тудың.';
     else sum.textContent = 'Сен тәуелсіз Қазақстанда тудың: сол жылы тәуелсіздікке ' + (by - FIRST) + ' жыл толды.';
     var lived = entries.filter(function (e) { return e.y >= by; }).length;
-    sum.appendChild(doc.createTextNode(lived === entries.length ? ' Шежіредегі ' + entries.length + ' оқиғаның бәрі сенің өміріңде болды.'
-      : ' Шежіредегі ' + entries.length + ' оқиғаның ішінен ' + lived + ' оқиға сенің өміріңде болды.'));
+    sum.appendChild(doc.createTextNode(lived === entries.length ? ' Шежіредегі ' + entries.length + ' жазбаның бәрі туған жылыңнан бергі кезеңге жатады.'
+      : ' Шежіредегі ' + entries.length + ' оқиғаның ішінен ' + lived + ' жазба туған жылыңнан бергі кезеңге жатады.'));
     yyOut.appendChild(sum);
     var ol = el('ol', 'yy__steps');
     AGES.forEach(function (a) {
