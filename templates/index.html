@@ -28,6 +28,9 @@
 <script defer src="js/detective.js"></script>
 <script defer src="js/museum.js"></script>
 <script defer src="js/research.js"></script>
+<script defer src="js/lesson.js"></script>
+<script id="passages" type="application/json">@@passages@@</script>
+<script defer src="js/assistant.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Негізгі мазмұнға өту</a>
@@ -83,7 +86,8 @@
         <a class="btn" href="#study" id="study-start" hidden>Зерттеуді бастау</a>
         <a class="btn btn--ghost" href="#shezhire">Шежірені ашу<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ext"></use></svg></a>
         <button class="btn btn--ghost" data-tool="research" type="button">Жас зерттеуші</button>
-        <button class="btn btn--ghost" data-tool="lesson" type="button">Сабақ құру</button>
+        <button class="btn btn--ghost" id="lesson" data-tool="lesson" type="button">Сабақ құру</button>
+        <button class="btn btn--ghost" id="assistant" data-tool="assistant" type="button">Дереккөздер бойынша көмекші</button>
         <button class="btn btn--ghost" data-tool="museum" type="button">Музей</button>
         <button class="btn btn--ghost hero__tour" type="button" id="tour-start" aria-controls="tour" hidden>Жылдам шолу<span class="hero__tour-t">1 минут</span></button>
       </div>

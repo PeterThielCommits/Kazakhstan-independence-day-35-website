@@ -16,10 +16,11 @@ const Atlas = (() => {
     statistics: 'Статистика|Статистика|Statistics',
     research: 'Жас зерттеуші|Исследование|Research',
     lesson: 'Сабақ құру|Создать урок|Build lesson',
+    assistant: 'Дереккөздер бойынша көмекші|Помощник по документам|Source assistant',
   };
   const languages = ['kk', 'ru', 'en'];
   const revisions = {};
-  let lang = 'kk',
+  let lang = languages.find(code => code === new URLSearchParams(location.search).get('study-lang')) || 'kk',
     page = '',
     renderers = {},
     state = {},
@@ -121,7 +122,7 @@ const Atlas = (() => {
       req.onsuccess = () => {
         db = req.result;
         const store = db.transaction('work').objectStore('work');
-        for (const key of ['research', 'family', 'museum', 'knowledge', 'lesson']) {
+        for (const key of ['research', 'family', 'museum', 'knowledge', 'lesson', 'planner', 'independent']) {
           const r = store.get(key);
           r.onsuccess = () => (state[key] = r.result);
           const revision = store.get(key + ':rev');
@@ -303,6 +304,7 @@ const Atlas = (() => {
     html,
     msg,
     addLabel,
+    chooseLanguage(code) { if (languages.includes(code)) { lang = code; chrome(); } },
     get lang() {
       return lang;
     },

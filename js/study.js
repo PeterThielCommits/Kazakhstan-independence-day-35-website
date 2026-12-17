@@ -344,6 +344,7 @@
           break;
         case 'continue':proceed();break;
         case 'today':ask(pick(state.log).id);state.page=0;break;
+        case 'sourceTask':stop();ask(v);state.page=0;break;
         case 'mapEntry':selectSkill(v>>1);state.year=records[v].year;state.other=records[v^1].year;changePage(3);break;
         case 'doc':{
           const k=v>>1;
@@ -440,6 +441,10 @@
     const savedProfile=Number(localStorage.getItem('study-profile'));
     if([1,2,3,4].includes(savedProfile))profile=savedProfile;
     state=await read();
+    window.studyEntry=(action,id,code)=>{
+      lang=languages.indexOf(code);
+      update(action,id);
+    };
     render();
     root.hidden=start.hidden=false;
     if(location.hash==='#study')root.scrollIntoView();

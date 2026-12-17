@@ -97,6 +97,9 @@ def reader(data,sources,lang):
     yield f'''<!doctype html><html lang="{lang}" class="no-js"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="css/style.css"><script defer src="js/language.js"></script><body class="reader"><a class="skip" href="#main">{skip}</a><nav>{langs(lang)}</nav><h1>{title}</h1><main id="main">'''
     study_label='Начать исследование' if lang=='ru' else 'Start exploring'
     yield f'<p><a href="index.html?study-lang={lang}#study">{study_label}</a></p>'
+    labels = ('Создать урок','Помощник по документам') if lang=='ru' else ('Build lesson','Source assistant')
+    yield '<p>'+' · '.join(f'<a href="index.html?study-lang={lang}#{key}">{label}</a>'
+                           for key,label in zip(('lesson','assistant'),labels))+'</p>'
     for p in data['periods']:
         yield f'<h2 id="{p["id"]}">{esc(p["name"][lang])} · {p["start"]}–{p["end"]}</h2>'
         for e in data['events']:
@@ -118,6 +121,17 @@ def render(data):
                   periodCount=len(data['periods']),languages=langs('kk'),
                   quiz='\n'.join(quiz(q,n) for n,q in enumerate(data['questions'],1)))
     fields['src-groups']='\n'.join(bibliography(data))
+    # Only short local chronicle entries, never third-party page bodies.
+    dates = ('1997-12-10','1998-05-06','1991-12-16','1993-11-15','1992-03-02',
+             '2015-11-30','1993-01-28','1995-08-30','1992-06-04','2006-01-07','2022-09-17')
+    entries = {e['date']: e for e in data['events']}
+    passages = []
+    for date in dates:
+        entry = entries[date]
+        source = table['sources'][entry['sources'][0]]
+        passages.append(dict(event=entry['id'], date=date, title=entry['title'], text=entry['text'],
+                             source=source['id'], url=source['url'], locator=source.get('locator')))
+    fields['passages'] = json.dumps(passages, ensure_ascii=False).replace('<', r'\u003c')
     page=read('index')
     for key,value in fields.items():
         page=page.replace('@@'+key+'@@',str(value))

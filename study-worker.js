@@ -1,9 +1,9 @@
 // Тек жергілікті сабақ пен оның статикалық ресурстары.
-const version='shezhire-study-3.0';
+const version='shezhire-study-4.0';
 const files=['./','index.html','en.html','ru.html','css/style.css','css/study.css','js/main.js','js/lab.js',
   'js/language.js','js/storage.js','js/relief3d.js','js/models3d.js','js/kazakhstan.js','js/course.js','js/study.js',
   'css/atlas.css',
-  ...['series','atlas','statistics','family','detective','museum','research'].map(name=>'js/'+name+'.js'),
+  ...['series','atlas','statistics','family','detective','museum','research','lesson','assistant'].map(name=>'js/'+name+'.js'),
   ...['ballot','book','coin','rig','rocket','sphere','tower','yurt'].map(name=>'assets/museum/'+name+'.png'),
   'assets/favicon.svg','assets/relief.svg','assets/photos/soyuz-tma-18m-2015.jpg',
   ...['literata','geologica','ptsansnarrow-bold','ptsansnarrow-regular'].map(name=>'assets/fonts/'+name+'.woff2')];

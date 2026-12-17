@@ -299,3 +299,41 @@ body:has(dialog.atlas[open]) {
   color: #0a3d57;
   border-color: #896900;
 }
+
+.atlas .lesson-grid {
+  display: grid;
+  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.atlas .lesson-grid label,
+.atlas .row label {
+  min-width: 0;
+  max-width: 100%;
+}
+.atlas .lesson-bar {
+  position: sticky;
+  top: 0;
+  background: #fffcf4;
+  border-block: 1px solid #c49b40;
+  padding: 0.55rem 0;
+  z-index: 1;
+}
+.atlas #total {
+  font-weight: 700;
+}
+.atlas .projection {
+  font-size: clamp(1.4rem, 3vw, 3rem);
+}
+.atlas blockquote {
+  margin: 1rem 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 4px solid #c49b40;
+}
+.atlas [id^='fragment']:focus {
+  outline: 3px solid #c14c06;
+}
+@media (max-width: 600px), (max-height: 550px) {
+  .atlas .lesson-bar {
+    position: static;
+  }
+}
