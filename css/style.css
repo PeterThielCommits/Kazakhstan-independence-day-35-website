@@ -962,7 +962,25 @@ button { cursor: pointer; }
 .js .ph:not(.is-in) .ph__open { opacity: 0; transform: translateY(28px) rotateX(10deg) scale(.97); }
 .js .ph:not(.is-in) .ph__open img { filter: sepia(.85) saturate(.5) blur(6px); }
 .js .ph .ph__open { transition: opacity .9s var(--ease-out), transform .9s var(--ease-out), box-shadow .5s var(--ease-out); }
-.js .ph.is-in .ph__open:hover { transition-duration: .9s, .12s, .5s; }
+.js .ph.is-in .ph__open { transition: opacity .9s var(--ease-out), box-shadow .35s ease; }
+.ph__tools {
+  display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline;
+  margin-top: .75rem; font: 500 .875rem/1.4 var(--f-label);
+}
+.ph__tools button, .ph__tools summary, .ph__tools input[type=text] {
+  background: var(--paper); border: 1px solid var(--line-2); border-radius: .4rem;
+  padding: .45rem .7rem; cursor: pointer;
+}
+.ph__tools summary { width: fit-content; }
+.ph__tools button[aria-pressed=true], .ph__tools button[type=submit], .ph__tools .ph__save {
+  color: white; background: #0a3d57;
+}
+.ph__editor { min-width: 0; max-width: 100%; }
+.ph__editor[open] { flex: 1 1 18rem; }
+.ph__editor form { display: flex; gap: .35rem; margin: .6rem 0; flex-wrap: wrap; }
+.ph__editor input[type=text] { flex: 1 1 8rem; min-width: 0; cursor: text; }
+.ph__editor input[type=file] { max-width: 100%; }
+.ph__tools [role=status]:not(:empty) { flex-basis: 100%; }
 .js .ph .ph__open img { transition: filter 1.4s .15s var(--ease-out); }
 @media (prefers-reduced-motion: reduce) {
   .js .ph:not(.is-in) .ph__open, .js .ph:not(.is-in) .ph__open img { opacity: 1; transform: none; filter: none; }
