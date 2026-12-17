@@ -14,7 +14,7 @@ errors=[]
 t.on('pageerror',lambda e:errors.append(str(e)))
 t.on('response',lambda r:errors.append(r.url) if r.status>=400 else None)
 ev=t.evaluate
-click=lambda key:t.locator('[data-do="'+key+'"]').first.click()
+click=lambda key:t.locator('dialog.atlas [data-do="'+key+'"]').first.click()
 def page(name):
     ev('name=>Atlas.open(name)',name)
 def download(key,file):
