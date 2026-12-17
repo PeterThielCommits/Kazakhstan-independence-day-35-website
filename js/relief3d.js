@@ -42,7 +42,7 @@
   var hiq = !small && !lowMem && !soft && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096;
   var TW = soft ? 512 : hiq ? 2048 : 1024, TH = TW * 5 / 8;   // биіктік картасы
   var SW = TW / 2, SH = TH / 2;                  // көлеңке мен AO картасы
-  var GX = soft ? 161 : hiq ? 641 : 321, GZ = (GX - 1) * 5 / 8 + 1; // тор төбелері
+  var GX = soft ? 129 : hiq ? 641 : 321, GZ = (GX - 1) * 5 / 8 + 1; // тор төбелері
 
   /* ---------- Матрица көмекшілері (бағанамен) ---------- */
   function norm3(v) { var l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
@@ -759,10 +759,10 @@
     var busy = interacting();
     // Баяу құрылғыда сапаны тез азайтып, тек тұрақты жиілікте көтеру.
     var dt = now - lastDraw;
-    if (lastDraw && busy && dt < 1000 && !economy) {
+    if (lastDraw && (busy || soft) && dt < 1000 && !economy) {
       slow = dt > 38 ? slow + 1 : 0;
       fast = dt < 19 ? fast + 1 : 0;
-      if (slow >= 8 && dpr > dprMin) { slow = 0; dpr = Math.max(dprMin, dpr - .25); resize(); }
+      if (slow >= (soft ? 3 : 8) && dpr > dprMin) { slow = 0; dpr = Math.max(dprMin, dpr - .25); resize(); }
       if (fast >= 120) { fast = 0; dpr = Math.min(pickDpr(), dpr + .25); resize(); }
     }
     lastDraw = now;
@@ -774,9 +774,9 @@
   var dprMin = 1;
   function pickDpr() {
     var native = window.devicePixelRatio || 1;
-    var d = Math.min(native, economy ? 0.65 : soft ? .85 : small ? 1.5 : 2);
+    var d = Math.min(native, economy ? 0.65 : soft ? .7 : small ? 1.5 : 2);
     var cap = Math.sqrt(4.6e6 / Math.max(1, cw * ch));   // жад пен жылдамдық шегі: ~4.6 Мпкс
-    dprMin = Math.min(d, soft ? .65 : 1);
+    dprMin = Math.min(d, soft ? .5 : 1);
     return Math.min(d, cap);
   }
   function resize() {

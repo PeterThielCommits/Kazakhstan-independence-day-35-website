@@ -74,7 +74,7 @@ with sync_playwright() as pw:
         assert loc('#e-1997-12-10').is_visible() and loc('article').count()==55
         assert p.evaluate('document.documentElement.scrollWidth')==320
     p=browser.new_page()
-    p.goto(base+'en.html')
+    p.goto(base+'manifest.webmanifest')
     p.evaluate("""() => new Promise((resolve,reject)=>{
         const req=indexedDB.open('shezhire',1);
         req.onupgradeneeded=()=>req.result.createObjectStore('attempts',{keyPath:'id'}).add({

@@ -1,10 +1,11 @@
 const Atlas = (() => {
   const $ = (q, el = document) => el.querySelector(q);
+  const titles = JSON.parse($('#titles').textContent);
   const events = [...document.querySelectorAll('article.entry')].map((el) => ({
     id: el.id,
     date: el.id.slice(2),
     year: +el.id.slice(2, 6),
-    title: $('.entry__title', el).textContent,
+    get title() { return titles[el.id][lang]; },
     url: $('.entry__src a', el)?.href || '',
     el,
   }));
@@ -76,7 +77,7 @@ const Atlas = (() => {
         esc(label || new URL(url).hostname) +
         '</a>'
       : '⚠';
-  const eventLink = (e) => '<a href="#' + e.id + '">' + e.date + ' · ' + esc(e.title) + '</a>';
+  const eventLink = (e) => '<a href="' + (lang === 'kk' ? '' : lang+'.html') + '#' + e.id + '">' + e.date + ' · ' + esc(e.title) + '</a>';
   const addLabel = 'Зерттеуге|В исследование|Add to research';
   const download = (name, data, type = 'application/json') => {
     const a = document.createElement('a');
@@ -85,12 +86,12 @@ const Atlas = (() => {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   };
-  function html(body) {
+  function html(body, title = t(names[page]), language = lang) {
     return (
       '<!doctype html><html lang="' +
-      lang +
+      language +
       '"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' +
-      t(names[page]) +
+      esc(title) +
       '</title><style>' +
       [...document.styleSheets]
         .filter((x) => x.href?.endsWith('atlas.css'))
@@ -101,14 +102,14 @@ const Atlas = (() => {
       '</body></html>'
     );
   }
-  function print(body) {
+  function print(body, title, language) {
     const f = document.createElement('iframe');
     f.style = 'position:fixed;width:1px;height:1px;bottom:0;border:0';
     f.onload = () => {
       f.contentWindow.onafterprint = () => setTimeout(() => f.remove(), 200);
       f.contentWindow.print();
     };
-    f.srcdoc = html(body);
+    f.srcdoc = html(body, title, language);
     document.body.append(f);
   }
   const failure = 'Сақталмады. Жадты тексеріңіз.|Не сохранено. Проверьте хранилище.|Not saved. Check storage.';
@@ -121,6 +122,7 @@ const Atlas = (() => {
       req.onblocked = () => reject();
       req.onsuccess = () => {
         db = req.result;
+        db.onversionchange = () => db.close();
         const store = db.transaction('work').objectStore('work');
         for (const key of ['research', 'family', 'museum', 'knowledge', 'lesson', 'planner', 'independent']) {
           const r = store.get(key);
@@ -239,7 +241,8 @@ const Atlas = (() => {
       msg(
         'Желі жоқ. Сыртқы сілтемелер қолжетімсіз.|Нет сети. Внешние ссылки недоступны.|Offline. External links unavailable.',
       );
-    renderers[key](arg);
+    if (renderers[key]) renderers[key](arg);
+    else root.textContent = t('Пакетті жүктеп, бетті қайта ашыңыз.|Скачайте пакет и перезагрузите страницу.|Download the package and reload the page.');
     dlg.scrollTop = 0;
     $('#atlas-title').focus({ preventScroll: true });
   }
@@ -256,6 +259,7 @@ const Atlas = (() => {
     window.speechSynthesis?.cancel();
   });
   $('header', dlg).onchange = (e) => {
+    window.audioGuide?.stop();
     lang = e.target.value;
     open(page);
   };

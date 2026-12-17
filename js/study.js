@@ -49,7 +49,7 @@
   function question(){
     const q=questions[state.q],a=state.log[state.feedback];
     const label=o=>typeof o==='number'?t(records[o].title):o;
-    if(a) return `<h3>${t(q.prompt)}</h3><p class="result">${t(a.skip?skip:a.ok?right:wrong)} ${a.skip?'':label(q.options[a.choice])}</p>
+    if(a) return `<h3>${t(q.prompt)}</h3><p class="result" role="status">${t(a.skip?skip:a.ok?right:wrong)} ${a.skip?'':label(q.options[a.choice])}</p>
       ${a.skip?'':explain()}${a.next?`<p><strong>${t(due)} · ${a.next}</strong></p>`:''}
       ${a.hint?t('Көмекпен жауап сатыны көтермейді.|Подсказка не повышает ступень.|Hints do not increase your level.') : ''}
       <div class="row">${!a.ok&&!a.skip?go(1,pages[1]):''}${button('continue',state.page===7?pages[1]:'Жалғастыру|Продолжить|Continue','','primary')}</div>`;
@@ -84,7 +84,7 @@
       <p>${labels.map(t).join(' · ')} · ★ ${t('Кезең аяқталды|Период завершён|Period completed')}</p>
       ${explain()}${next(pages[3])}`;
   }
-  const geo=window.kzGeometry;
+  const geo=window.kzGeometry || {coordinates:[]};
   const project=([lon,lat])=>[+(20+(lon-46)*12).toFixed(2),+(24+(56-lat)*18).toFixed(2)];
   const outline=(geo.type==='Polygon'?[geo.coordinates]:geo.coordinates).flat().map(r=>'M'+r.map(project).join('L')+'Z').join('');
   function map(y){
@@ -92,7 +92,7 @@
     const events=records.filter(r=>r.year===y && (!state.region||isLocal(r)&&(state.region===2||r.id===0)));
     const al=project([76.89,43.24]),ak=project([71.43,51.13]);
     const marker=(p,label)=>`<g transform="translate(${p})"><circle r="6" fill="#fec50c" stroke="#10273c"/><text y="-12" x="${p===al?6:0}" text-anchor="${p===al?'start':'middle'}">${label}</text></g>`;
-    return `<article><h3>${y}</h3><svg class="geo ${state.tilt?'tilt':''}" viewBox="0 0 560 344" aria-hidden="true">
+    return `<article><h3>${y}</h3>${outline?'':t('Карта пакетін жүктеңіз|Загрузите пакет карты|Download the map package')}<svg class="geo ${state.tilt?'tilt':''}" viewBox="0 0 560 344" aria-hidden="true">
       <g transform="translate(${280+state.x} ${172+state.y}) scale(${state.zoom}) translate(-280 -172)">
       <path fill-rule="evenodd" d="${outline}" stroke="#00667f" fill="${events.some(r=>!isLocal(r))?'#fed96a':'#cdeede'}"/>
       ${events.includes(records[0])?`<path d="M${al} L${ak} l-4 17 14 -5 -10 -12" stroke="#0a3d57" stroke-width="4" fill="#0a3d57"/>`:''}
@@ -110,6 +110,7 @@
       <input type="range" min="1991" max="2026" value="${state.year}" aria-label="1991–2026" data-field="year">
       <div class="row">${yearInput('year')}${state.compare?yearInput('other')+button('swap','⇄'):''}
       ${button('play',timer?'Ⅱ':'▶')} ${button('minus','−')} ${button('plus','+')} ${button('home',reset)}</div>
+      ${state.zoom>1?`<div class="row">${button('left','←')}${button('right','→')}${button('up','↑')}${button('down','↓')}</div>`:''}
       <div class="maps ${state.compare?'double':''}">${map(state.year)}${state.compare?map(state.other):''}</div>
       ${state.region?`<details><summary>${state.region===1?t(names[0]):city(state.year)} · ${t('Курстағы оқиғалар|События курса|Course events')} (${regionEvents.length})</summary>
         ${regionEvents.map(r=>`<p>${button('year',r.date,r.year)} ${t(r.title)} · ${source(r)}</p>`).join('')}</details>`:''}
@@ -193,12 +194,12 @@
     root.innerHTML=`<header><select data-field="lang" aria-label="Қазақша / Русский / English">
       ${['Қазақша','Русский','English'].map((v,i)=>`<option value="${i}" ${lang===i?'selected':''}>${v}</option>`).join('')}</select>
       <select data-field="profile" aria-label="${t(user)}">${[1,2,3,4].map(i=>`<option value="${i}" ${profile===i?'selected':''}>${t(user)} ${i}</option>`).join('')}</select>
-      <details><summary>${t('Деректер|Данные|Data')}</summary>${button('save','Экспорт|Экспорт|Export')} ${button('load','Импорт|Импорт|Import')} ${button('reset',reset)}</details></header>
+      <details><summary>${t('Деректер|Данные|Data')}</summary>${button('save','Экспорт|Экспорт|Export')} ${button('csv','CSV')} ${button('pdf','PDF · A4')} ${button('load','Импорт|Импорт|Import')} ${button('reset',reset)}</details></header>
       <nav aria-label="${t(pages[0])}">${pages.map((p,i)=>`<button data-do="page" data-value="${i}" aria-current="${pos===i?'step':'false'}">${t(p)}</button>`).join('')}</nav>
       <div class="study-content"><h2 tabindex="-1" id="study-heading">${t(pages[pos])}</h2>
       ${pos===0?`<p>${new Set(state.log.filter(a=>a.id<10).map(a=>a.id)).size}/10 · ${state.log.some(a=>!a.skip)?t(topics[state.skill]):t(labels[0])}</p>`:''}
       ${ui[pos]()}</div>`;
-    const controls={swap:'Жылдарды ауыстыру|Поменять годы|Swap years',plus:'Үлкейту|Приблизить|Zoom in',minus:'Кішірейту|Отдалить|Zoom out',play:timer?'Кідірту|Пауза|Pause':'Ойнату|Воспроизвести|Play'};
+    const controls={left:'Солға|Влево|Left',right:'Оңға|Вправо|Right',up:'Жоғары|Вверх|Up',down:'Төмен|Вниз|Down',swap:'Жылдарды ауыстыру|Поменять годы|Swap years',plus:'Үлкейту|Приблизить|Zoom in',minus:'Кішірейту|Отдалить|Zoom out',play:timer?'Кідірту|Пауза|Pause':'Ойнату|Воспроизвести|Play'};
     for(const [action,label] of Object.entries(controls))root.querySelector('[data-do="'+action+'"]')?.setAttribute('aria-label',t(label));
     paintLayer();
     if(scroll){
@@ -283,6 +284,19 @@
     if(!q||state.page===7) changePage(1);
     else ask(q.id);
   }
+  function report(format){
+    const columns=['Күн|Дата|Date','Тақырып|Тема|Topic','Тапсырма|Задание|Task',
+      'Нәтиже|Результат|Result','Көмек|Подсказка|Hint',due].map(t);
+    const rows=state.log.map(a=>[a.day,t(topics[a.skill]),a.id+1,
+      t(a.skip?skip:a.ok?right:wrong),t(a.hint?'Иә|Да|Yes':'Жоқ|Нет|No'),a.next||'']);
+    if(format==='csv'){
+      const cell=v=>'"'+String(v).replaceAll('"','""')+'"';
+      return Atlas.download('study-'+profile+'.csv','\uFEFF'+[columns,...rows].map(row=>row.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+    }
+    const cells=(row,tag)=>row.map(v=>`<${tag}>${escapeText(v)}</${tag}>`).join('');
+    const title=t(pages[1]);
+    Atlas.print(`<h1>${title}</h1><table><thead><tr>${cells(columns,'th')}</tr></thead><tbody>${rows.map(r=>'<tr>'+cells(r,'td')+'</tr>').join('')}</tbody></table>`,title,languages[lang]);
+  }
   function download(){
     const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,log:state.log})],{type:'application/json'}));
     const link=document.createElement('a');
@@ -300,13 +314,14 @@
         if(!f||f.size>4000000) throw Error();
         const data=JSON.parse(await f.text());
         if(data.version!==1||!Array.isArray(data.log)) throw Error();
+        const validDay=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&new Date(s).toISOString().slice(0,10)===s;
         for(const a of data.log){
           if(!Number.isInteger(a.id)||a.id<0||a.id>14||a.version!==1||
             a.skill!==(a.id<10?a.id>>1:a.id-10)||!Number.isInteger(a.choice)||a.choice< -1||
             a.choice>=(questions[a.id]?.options.length||4)||a.skip!==(a.choice===-1)||
             ![a.ok,a.hint].every(x=>typeof x==='boolean')||
-            typeof a.day!=='string'||!/^\d{4}-\d\d-\d\d$/.test(a.day)||!Number.isFinite(Date.parse(a.time))||
-            (a.next!==undefined&&(typeof a.next!=='string'||!/^\d{4}-\d\d-\d\d$/.test(a.next)))) throw Error();
+            !validDay(a.day)||!Number.isFinite(Date.parse(a.time))||
+            (a.next!==undefined&&!validDay(a.next))) throw Error();
           if(a.id<10 ? a.ok!==(a.choice===questions[a.id].answer) :
             !Array.isArray(a.refs)||!a.refs.every(i=>Number.isInteger(i)&&records[i])||typeof a.note!=='string') throw Error();
         }
@@ -328,6 +343,7 @@
         case 'lang': lang=v;localStorage.setItem('study-language',lang);scroll=false;break;
         case 'profile': stop();profile=v;localStorage.setItem('study-profile',v);state=await read();render(true);return;
         case 'save':return download();
+        case 'csv':case 'pdf':return report(action);
         case 'load':return load();
         case 'reset':if(!confirmReset())return;
         case 'restore':
@@ -369,6 +385,12 @@
         case 'tick':state.year=state.year===2026?1991:state.year+1;scroll=false;break;
         case 'swap':[state.year,state.other]=[state.other,state.year];scroll=false;break;
         case 'plus':case 'minus':state.zoom=Math.min(4,Math.max(1,state.zoom+(action==='plus'?.5:-.5)));scroll=false;break;
+        case 'left':case 'right':case 'up':case 'down': {
+          const axis=['left','right'].includes(action)?'x':'y';
+          state[axis]=Math.min(220,Math.max(-220,state[axis]+(['up','left'].includes(action)?-40:40)));
+          scroll=false;
+          break;
+        }
         case 'pan':Object.assign(state,v);scroll=false;break;
         case 'home':stop();Object.assign(state,{zoom:1,x:0,y:0,region:0,tilt:false,compare:true,year:pair()[0].year,other:pair()[1].year});scroll=false;break;
         case 'year':case 'other':state[action]=Math.min(2026,Math.max(1991,Math.round(v)||1997));scroll=false;break;
@@ -423,13 +445,25 @@
   };
   root.onpointercancel=()=>fingers.clear();
   async function init(){
-    if('serviceWorker' in navigator) navigator.serviceWorker.register('./study-worker.js').catch(console.warn);
     db=await new Promise((resolve,reject)=>{
-      const req=indexedDB.open('shezhire-study',1);
-      req.onupgradeneeded=()=>req.result.createObjectStore('profiles');
+      const req=indexedDB.open('shezhire-study',2);
+      req.onupgradeneeded=e=>{
+        if(!e.oldVersion)req.result.createObjectStore('profiles');
+        else {
+          const rows=req.transaction.objectStore('profiles').openCursor();
+          rows.onsuccess=()=>{
+            const row=rows.result;
+            if(!row)return;
+            row.update({...initial(),...row.value});
+            row.continue();
+          };
+        }
+      };
+      req.onblocked=()=>reject(new Error('blocked'));
       req.onsuccess=()=>resolve(req.result);
       req.onerror=()=>reject(req.error);
     });
+    db.onversionchange=()=>db.close();
     const requestedLanguage=new URLSearchParams(location.search).get('study-lang');
     const savedLanguage=requestedLanguage && languages.includes(requestedLanguage)
       ? languages.indexOf(requestedLanguage) : Number(localStorage.getItem('study-language'));
@@ -464,5 +498,8 @@
       legacy.querySelector('.q__fb').append(link);
     });
   }
-  init().catch(console.error);
+  init().catch(()=>{
+    root.hidden=false;
+    root.textContent=t('Сабақ үшін жадқа рұқсат беріп, ескі қойындыларды жабыңыз.|Для урока разрешите хранение и закройте старые вкладки.|Enable storage and close older tabs to start the lesson.');
+  });
 })();

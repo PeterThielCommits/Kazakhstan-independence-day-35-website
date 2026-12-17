@@ -117,7 +117,7 @@
   let i = 0,
     tour = false;
   function stop() {
-    window.speechSynthesis?.cancel();
+    window.audioGuide?.stop();
   }
   function cleanup() {
     stop();
@@ -215,7 +215,7 @@
         ' · ' +
         link(e.url) +
         '</p><div class="row">' +
-        (window.speechSynthesis ? b('listen', '▶ Аудио|▶ Аудио|▶ Audio') + b('stop', '■') : '') +
+        (window.audioGuide?.controls(Atlas) || t('Аудиогидті жүктеңіз|Скачайте аудиогид|Download the audio guide')) +
         b('add', addLabel) +
         b(
           'include',
@@ -296,6 +296,7 @@
         }
       };
       root.oninput = (ev) => {
+        if (ev.target.id === 'rate') return audioGuide.speed(ev.target.value, guide);
         const j = ev.target.dataset.index;
         if (j != null) {
           rows[j].caption = ev.target.value;
@@ -310,14 +311,9 @@
           window.showModel(figure, k);
           return;
         }
-        if (k === 'listen') {
-          stop();
-          const utter = new SpeechSynthesisUtterance(guide);
-          utter.lang = { kk: 'kk-KZ', ru: 'ru-RU', en: 'en-US' }[Atlas.lang];
-          utter.onerror = () => msg('Мәтінді оқыңыз|Озвучка недоступна, см. текст|Read the transcript');
-          speechSynthesis.speak(utter);
-          return;
-        }
+        if (k === 'listen' || k === 'again') return audioGuide.play(guide, Atlas);
+        if (k === 'pause') return speechSynthesis.pause();
+        if (k === 'resume') return speechSynthesis.resume();
         if (k === 'stop') return stop();
         if (k === 'add') {
           const image = await snapshot();

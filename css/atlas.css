@@ -96,7 +96,7 @@ body:has(dialog.atlas[open]) {
 .atlas :is(button, select),
 .atlas-open {
   cursor: pointer;
-  min-height: 42px;
+  min-height: 44px;
 }
 .atlas button:hover,
 .atlas-open:hover,

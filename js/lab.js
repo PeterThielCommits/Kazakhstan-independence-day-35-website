@@ -452,6 +452,31 @@
     ['#oyna', 'Шежіремен ойна: сенің жылың, «Ретімен қой» ойыны және екі жылды салыстыру.'],
     ['#derekkozder', 'Дереккөздерден оқиғаларға қайта өтуге болады. Шолу аяқталды.']
   ];
+  var tourLang = new URLSearchParams(location.search).get('study-lang');
+  var tourLabels = {
+    ru: ['Экскурсия', 'Назад', 'Далее', 'Завершить', 'Пауза', 'Продолжить',
+      'На рельефе показаны 35 лет. Вращайте карту или выберите событие из списка.',
+      'Во введении описаны хроника и отбор источников.',
+      'Выберите год на шкале, чтобы перейти к событиям.',
+      'Хроника начинается в 1991 году. На широком экране справа видна мини-карта.',
+      'Откройте архивное фото, чтобы увидеть его целиком. Указаны автор и лицензия.',
+      'Для поворота модели используйте мышь или клавиши со стрелками.',
+      '2026 год. Казахстан отмечает 35-летие независимости.',
+      'Проверьте знания в викторине из шести вопросов.',
+      'Найдите свой год, расположите события по порядку или сравните два года.',
+      'Ссылки из библиографии ведут к событиям. Экскурсия завершена.'],
+    en: ['Guided tour', 'Back', 'Next', 'Finish', 'Pause', 'Resume',
+      'The relief represents 35 years. Rotate the map or pick an event from the list.',
+      'The introduction explains how the chronicle and its sources were compiled.',
+      'Choose a year on the timeline to jump to the events.',
+      'The chronicle begins in 1991. Wide screens also show a mini-map.',
+      'Open the archive photo for a full view. Check its credit and licence.',
+      'Rotate models by dragging or using the arrow keys.',
+      'In 2026 Kazakhstan marks 35 years of independence.',
+      'Check your knowledge with six questions.',
+      'Find your year, put events in order or compare two years.',
+      'Follow references back to the events. The tour ends here.']
+  }[tourLang];
   var STEP_MS = 6500;
   var tour = $('#tour'), tStart = $('#tour-start'), tStep = $('#tour-step'), tText = $('#tour-text'), tFill = $('#tour-fill'),
     tPlay = $('#tour-play'), tPrev = $('#tour-prev'), tNext = $('#tour-next'), tX = $('#tour-x');
@@ -475,6 +500,11 @@
     tText.textContent = STEPS[i][1];
     tPrev.disabled = i === 0;
     tNext.textContent = i === STEPS.length - 1 ? 'Аяқтау' : 'Алға';
+    if (tourLabels) {
+      tStep.textContent = tourLabels[0] + ' · ' + (i+1) + ' / ' + STEPS.length;
+      tText.textContent = tourLabels[i+6];
+      tNext.textContent = tourLabels[i===STEPS.length-1 ? 3 : 2];
+    }
     tFill.style.transform = 'scaleX(0)';
   }
   function tTick(now) {
@@ -494,6 +524,7 @@
   function tPause(p) {
     tPaused = p;
     tPlay.textContent = p ? 'Жалғастыру' : 'Кідірту';
+    if (tourLabels) tPlay.textContent = tourLabels[p ? 5 : 4];
     tPlay.setAttribute('aria-pressed', String(p));
     tour.classList.toggle('is-paused', p);
   }
@@ -516,6 +547,14 @@
     tStart.focus({ preventScroll: true });
   }
   tStart.hidden = false;
+  if (tourLabels) {
+    tour.lang = tStart.lang = tourLang;
+    tour.setAttribute('aria-label', tourLabels[0]);
+    tStart.textContent = tourLabels[0];
+    tX.setAttribute('aria-label', tX.title = tourLabels[3]);
+    tPrev.textContent = tourLabels[1];
+    if (location.hash === '#tour-start') tBegin();
+  }
   tStart.addEventListener('click', tBegin);
   tX.addEventListener('click', tEnd);
   tPlay.addEventListener('click', function () { tPause(!tPaused); });

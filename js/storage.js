@@ -1,12 +1,13 @@
 /* Бір құрылғыдағы жауаптар. Транзакция аяқталған соң ғана сақталғанын хабарлаймыз. */
 (function () {
   'use strict';
+  var t = window.readerText;
   var state = document.getElementById('save-state');
   var backup = document.getElementById('backup');
   var restore = document.getElementById('restore');
   var questions = Array.from(document.querySelectorAll('#quiz .q'));
   var temporary = new Map();
-  var unavailable = 'Тұрақты сақтау қолжетімсіз. Жауаптарды бет жабылғанша JSON ретінде сақтаңыз.';
+  var unavailable = t('Тұрақты сақтау қолжетімсіз. Жауаптарды бет жабылғанша JSON ретінде сақтаңыз.|Хранилище недоступно. Сохраните JSON до закрытия страницы.|Storage unavailable. Save JSON before closing.');
 
   function open() {
     return new Promise(function (resolve, reject) {
@@ -65,7 +66,7 @@
             };
           });
         });
-        state.textContent = 'Жауаптар осы браузерде сақталды.';
+        state.textContent = t('Жауаптар осы браузерде сақталды.|Ответы сохранены в браузере.|Answers saved in this browser.');
         return;
       } catch (error) { /* Квота таусылса, көшірмені жүктеуге болады. */ }
     }
@@ -101,7 +102,7 @@
         saved.forEach(function (row) { if (row.profile === 'local') rows.set(row.id, row); });
       }
     } catch (error) {
-      state.textContent = 'Сақталған жауаптар оқылмады. Бетті қайта ашыңыз.';
+      state.textContent = t('Сақталған жауаптар оқылмады. Бетті қайта ашыңыз.|Ответы недоступны. Откройте страницу снова.|Unable to read answers. Reopen the page.');
       return;
     }
     var data = JSON.stringify({ version: 1, attempts: Array.from(rows.values()) });
@@ -122,7 +123,7 @@
       if (data.version !== 1 || !Array.isArray(data.attempts) || !data.attempts.every(valid)) throw new Error('format');
       await save(data.attempts);
     } catch (error) {
-      state.textContent = 'Файл жарамсыз. Осы нұсқаның 5 МБ дейінгі JSON көшірмесін таңдаңыз.';
+      state.textContent = t('Файл жарамсыз. Осы нұсқаның 5 МБ дейінгі JSON көшірмесін таңдаңыз.|Нужен JSON этой версии до 5 МБ.|Choose a JSON backup of this version up to 5 MB.');
     }
   });
 })();

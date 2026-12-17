@@ -1,5 +1,6 @@
 """Generate the public chronicle from validated UTF-8 datasets."""
 import json
+from hashlib import sha256
 from pathlib import Path
 from shutil import copyfile
 from html import escape as esc
@@ -24,6 +25,8 @@ external='<svg class="ico ico--ext" aria-hidden="true" focusable="false"><use hr
 def reference_label(s,lang):
     label=f'<span lang="{s["language"]}">{esc(s["title"])}</span>' if s['id'].startswith('adilet-') else esc(s['title'])
     if s['id'].startswith('adilet-'):
+        if s['language']!=lang:
+            label={'kk':'Түпнұсқа','ru':'Оригинал','en':'Original'}[lang]+' ('+s['language'].upper()+') · '+label
         status={'kk':'Тексеруге арналған құжат','ru':'Документ для сверки','en':'Document for review'}[lang]
         if not s['checked']:
             label=status+' · '+label
@@ -86,20 +89,24 @@ def bibliography(data):
             yield f'<li class="src-item" value="{n}">{citation(s,False)}<span class="src-item__host">{esc(s["host"])}</span><span class="src-item__used">Шежіреде: {", ".join(refs)}</span></li>'
         yield '</ol></section>'
 
-def quiz(q,n):
-    opts=[esc(c['label']['kk']) for c in q['choices']]
+def quiz(q,n,lang='kk'):
+    check={'kk':'Тексеру','ru':'Проверить','en':'Check'}[lang]
+    opts=[esc(c['label'][lang]) for c in q['choices']]
     answer=next(j for j,c in enumerate(q['choices']) if c['id']==q['correct'])
     labels=''.join(f'<label class="q__opt"><input type="radio" name="q{n}" value="{j}" data-choice="{c["id"]}"><span>{opts[j]}</span></label>' for j,c in enumerate(q['choices']))
-    return f'''<fieldset class="q" data-id="{q['id']}" data-version="{q['version']}" data-answer="{answer}" data-target="{q['events'][0]}" data-right="{opts[answer]}" data-explanation="{esc(q['explanation']['kk'])}"><legend><span class="q__n">{n}</span>{esc(q['prompt']['kk'])}</legend><div class="q__opts">{labels}</div><button type="button" class="btn btn--ghost q__check">Тексеру</button><p class="q__fb" role="status"></p></fieldset>'''
+    return f'''<fieldset class="q" data-id="{q['id']}" data-version="{q['version']}" data-answer="{answer}" data-target="{q['events'][0]}" data-right="{opts[answer]}" data-explanation="{esc(q['explanation'][lang])}"><legend><span class="q__n">{n}</span>{esc(q['prompt'][lang])}</legend><div class="q__opts">{labels}</div><button type="button" class="btn btn--ghost q__check">{check}</button><p class="q__fb" role="status"></p></fieldset>'''
 
 def reader(data,sources,lang):
     title,source,skip,quiztitle=('Хроника независимости','Источники','К событиям','Самопроверка') if lang=='ru' else ('Chronicle of Independence','Sources','Skip to events','Self-check')
-    yield f'''<!doctype html><html lang="{lang}" class="no-js"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="css/style.css"><script defer src="js/language.js"></script><body class="reader"><a class="skip" href="#main">{skip}</a><nav>{langs(lang)}</nav><h1>{title}</h1><main id="main">'''
+    yield f'''<!doctype html><html lang="{lang}" class="no-js"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a3d57"><link rel="manifest" href="manifest.webmanifest"><script defer src="js/offline.js"></script><title>{title}</title><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="css/style.css"><script defer src="js/language.js"></script><script defer src="js/storage.js"></script><script defer src="js/quiz.js"></script><body class="reader"><a class="skip" href="#main">{skip}</a><nav>{langs(lang)} <button hidden id="offline" type="button">{"Офлайн" if lang=="ru" else "Offline"}</button></nav><h1>{title}</h1><main id="main">'''
     study_label='Начать исследование' if lang=='ru' else 'Start exploring'
     yield f'<p><a href="index.html?study-lang={lang}#study">{study_label}</a></p>'
     labels = ('Создать урок','Помощник по документам') if lang=='ru' else ('Build lesson','Source assistant')
     yield '<p>'+' · '.join(f'<a href="index.html?study-lang={lang}#{key}">{label}</a>'
                            for key,label in zip(('lesson','assistant'),labels))+'</p>'
+    tour,search=('Экскурсия','Поиск') if lang=='ru' else ('Guided tour','Search')
+    yield f'<p><a href="index.html?study-lang={lang}#tour-start">{tour}</a></p>'
+    yield f'<div hidden class="search"><label for="q">{search}</label><input type="search" id="q"><p id="status" role="status"></p></div>'
     for p in data['periods']:
         yield f'<h2 id="{p["id"]}">{esc(p["name"][lang])} · {p["start"]}–{p["end"]}</h2>'
         for e in data['events']:
@@ -108,10 +115,16 @@ def reader(data,sources,lang):
             refs=' · '.join(f'<a href="{esc(sources[k]["url"])}">{reference_label(sources[k],lang)}</a>' for k in e['sources'])
             yield f'<article id="{e["id"]}"><time datetime="{e["date"]}">{e["date"]}</time><h3>{esc(e["title"][lang])}</h3><p>{esc(e["text"][lang])}</p><details><summary>{source}</summary>{refs}</details></article>'
     yield f'<h2>{quiztitle}</h2>'
+    backup,restore,reset=('Сохранить ответы','Восстановить ответы','Сначала') if lang=='ru' else ('Save answers','Restore answers','Restart')
+    yield f'<p id="save-state" role="status"></p><button hidden id="backup">{backup} (JSON)</button><label hidden>{restore}<input id="restore" type="file" accept=".json"></label>'
+    yield f'<div hidden id="score"><h3 id="score-t"></h3></div><form class="quiz__form" id="quiz" hidden>'
+    for n,q in enumerate(data['questions'],1):
+        yield quiz(q,n,lang)
+    yield f'<button type="button" id="quiz-reset">{reset}</button></form><noscript>'
     for q in data['questions']:
         labels=' · '.join(esc(c['label'][lang]) for c in q['choices'])
         yield f'<details><summary>{esc(q["prompt"][lang])} {labels}</summary><a href="#{q["events"][0]}">{esc(q["explanation"][lang])}</a></details>'
-    yield '</main></body></html>'
+    yield '</noscript></main></body></html>'
 
 def render(data):
     table=validate(data)
@@ -131,21 +144,47 @@ def render(data):
         source = table['sources'][entry['sources'][0]]
         passages.append(dict(event=entry['id'], date=date, title=entry['title'], text=entry['text'],
                              source=source['id'], url=source['url'], locator=source.get('locator')))
+    fields['titles'] = json.dumps({e['id']:e['title'] for e in data['events']},ensure_ascii=False).replace('<',r'\u003c')
     fields['passages'] = json.dumps(passages, ensure_ascii=False).replace('<', r'\u003c')
     page=read('index')
     for key,value in fields.items():
         page=page.replace('@@'+key+'@@',str(value))
     return {'index.html':page,**{l+'.html':'\n'.join(reader(data,table['sources'],l)) for l in ('ru','en')}}
 
+def offline_index(paths):
+    # Тек жария жинаққа енгізілген файлдарды тіркеу.
+    groups = {
+        'chronicle': ['index.html'], 'ru': ['ru.html'], 'en': ['en.html'],
+        'maps': ['js/kazakhstan.js', 'js/relief3d.js'],
+        'documents': ['js/assistant.js'], 'audio': ['js/guide.js'],
+        'museum': sorted(p for p in paths if p.startswith('assets/museum/') and p.endswith(('.glb','.usdz'))),
+    }
+    groups = {'base': sorted(paths.difference(*groups.values())), **groups}
+    catalogue = {}
+    for key, files in groups.items():
+        catalogue[key] = []
+        for name in files:
+            content = Path(name).read_bytes()
+            catalogue[key].append([name, len(content), sha256(content).hexdigest()])
+    body = json.dumps(catalogue, indent=2)
+    version = sha256(Path('study-worker.js').read_bytes() + body.encode()).hexdigest()[:20]
+    return f'const release = "{version}";\nconst packages = {body};\n'
+
 if __name__=='__main__':
     public=Path('dist')
     public.mkdir(exist_ok=True)
-    for name,content in render(load()).items():
+    pages=render(load())
+    paths=set(pages) | {'manifest.webmanifest'}
+    for name,content in pages.items():
         Path(name).write_text(content)
         (public/name).write_text(content)
+    copyfile('manifest.webmanifest',public/'manifest.webmanifest')
     copyfile('study-worker.js',public/'study-worker.js')
     for folder in ('assets','css','js'):
         for asset in Path(folder).rglob('*'):
             if asset.suffix.lower() in {'.js','.css','.woff2','.svg','.jpg','.webp','.png','.glb','.usdz'} and asset.is_file():
                 (public/asset).parent.mkdir(parents=True,exist_ok=True)
                 copyfile(asset,public/asset)
+                paths.add(asset.as_posix())
+    Path('offline-index.js').write_text(offline_index(paths))
+    copyfile('offline-index.js',public/'offline-index.js')

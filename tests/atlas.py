@@ -48,7 +48,7 @@ assert ev('Atlas.state.knowledge[0].verdict&&!Atlas.state.knowledge[0].evidence'
 click('again');click('skip');click('lessonAdd');click('run1')
 assert ev('Atlas.state.knowledge.length===2')
 t.wait_for_timeout(300)
-assert 'Сақталмады' not in t.inner_text('dialog')
+assert 'Сақталмады' not in t.inner_text('dialog.atlas')
 
 page('family')
 requests=[]
@@ -118,7 +118,7 @@ other=t.context.new_page()
 other.goto(url)
 other.evaluate("Atlas.open('research')")
 t.fill('#work > label [data-field=title]','First tab')
-other.wait_for_function('document.querySelector("dialog [role=status]").textContent.includes("қойынды")')
+other.wait_for_function('document.querySelector("dialog.atlas [role=status]").textContent.includes("қойынды")')
 other.close()
 t.wait_for_timeout(300)
 t.reload()

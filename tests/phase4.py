@@ -64,6 +64,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as api:
     report('0 / 4')
     b.context.set_offline(True)
     click(b,'answer1')
+    click(b,'retry')
     expect(b.locator('#work')).to_contain_text('Кезекте')
     click(a,'answer2')
     expect(a.locator('#work')).to_contain_text('Қабылданды')
@@ -124,7 +125,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as api:
             teacher.click('dialog nav [data-do='+name+']')
             if w==320:
                 teacher.screenshot(path='/tmp/'+name+'-320.png')
-            assert teacher.eval_on_selector('dialog','el=>el.scrollWidth<=el.clientWidth+1'),(w,name)
+            assert teacher.eval_on_selector('dialog.atlas','el=>el.scrollWidth<=el.clientWidth+1'),(w,name)
     teacher.evaluate('navigator.serviceWorker.ready.then(()=>true)')
     teacher.context.set_offline(True)
     teacher.reload()
