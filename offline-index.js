@@ -1,4 +1,4 @@
-const release = "fe384871b189fcfab0b9";
+const release = "0372adec090417dfc057";
 const packages = {
   "base": [
     [
@@ -98,8 +98,8 @@ const packages = {
     ],
     [
       "css/style.css",
-      62073,
-      "7f1f517bf15e171b0079e5127c40879051797bb37a7f28fda521f7c610c958d4"
+      62144,
+      "93b4992f77a08f280cdfe91194874deb4e319d618e40e34363732ad856e306f1"
     ],
     [
       "js/atlas.js",
@@ -138,8 +138,8 @@ const packages = {
     ],
     [
       "js/main.js",
-      23173,
-      "4013ba40993b6a03eaff0a3478874edf69dd11ed6a6adfcc36ea938736151399"
+      25420,
+      "f530ec67afca3eb26ace6c352e54555874d3e1c989ca75a7ffaaa51cbd226754"
     ],
     [
       "js/models3d.js",
@@ -221,8 +221,8 @@ const packages = {
     ],
     [
       "js/relief3d.js",
-      51433,
-      "2ab52631cf8c4d23135d05344986cba96b17603976d742cbf0e0b7e23246c180"
+      51991,
+      "15ea5f09726183a98e2adf65ee87bbbe43ab8d646c74689231155b95eb18a695"
     ]
   ],
   "documents": [

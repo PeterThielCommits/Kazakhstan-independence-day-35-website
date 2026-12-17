@@ -440,12 +440,57 @@
       var b = f.firstElementChild;
       b.addEventListener('pointermove', function (e) {
         if (reduceMotion.matches || e.pointerType !== 'mouse') return;
-        var r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-        b.style.transform = 'rotateX(' + ((0.5 - y) * 7).toFixed(2) + 'deg) rotateY(' + ((x - 0.5) * 9).toFixed(2) + 'deg)';
+        var r = f.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / b.offsetHeight;
+        b.style.transform = 'rotateX(' + ((0.5 - y) * 12).toFixed(2) + 'deg) rotateY(' + ((x - 0.5) * 15).toFixed(2) + 'deg)';
         b.style.setProperty('--gx', (x * 100).toFixed(1) + '%');
         b.style.setProperty('--gy', (y * 100).toFixed(1) + '%');
       });
-      b.addEventListener('pointerleave', function () { b.style.transform = ''; });
+      function clearTilt() { b.style.transform = ''; }
+      b.addEventListener('pointerleave', clearTilt);
+      reduceMotion.addEventListener('change', clearTilt);
+    });
+
+    // A local preview is offered only after editing the archive image in DevTools.
+    phs.forEach(function (f) {
+      var img = $('img', f), cap = $('.ph__cap', f);
+      var original = img.getAttribute('src'), alt = img.alt;
+      var key = 'photo-preview:' + original;
+      var saved, panel = document.createElement('div');
+      var message = document.createElement('span');
+      var save = document.createElement('button'), reset = document.createElement('button');
+      save.type = reset.type = 'button';
+      save.textContent = 'Осы браузерде сақтау';
+      reset.textContent = 'Түпнұсқаға оралу';
+      panel.append(message, ' ', save, ' ', reset);
+      function refresh() {
+        var changed = img.getAttribute('src') !== original;
+        if (!changed && !saved) panel.remove();
+        else f.append(panel);
+        cap.hidden = changed;
+        img.alt = changed ? 'Жергілікті сурет' : alt;
+        save.hidden = !changed || img.src === saved || !img.complete || !img.naturalWidth ||
+          !/^https?:/.test(img.src);
+        message.textContent = img.complete && !img.naturalWidth ? 'Сурет жүктелмеді. Тікелей сілтемені тексеріңіз.' :
+          img.src === saved ? 'Осы браузерде сақталды.' : 'Жергілікті нұсқа';
+      }
+      save.onclick = function () {
+        try { localStorage.setItem(key, img.src); }
+        catch (err) { message.textContent = 'Сақтау қолжетімсіз.'; return; }
+        saved = img.src;
+        refresh();
+      };
+      reset.onclick = function () {
+        try { if (saved) localStorage.removeItem(key); }
+        catch (err) { message.textContent = 'Сақтау қолжетімсіз.'; return; }
+        saved = null;
+        img.src = original;
+        refresh();
+      };
+      img.addEventListener('load', refresh);
+      img.addEventListener('error', refresh);
+      try { saved = localStorage.getItem(key); } catch (err) { saved = null; }
+      if (saved && /^https?:/.test(saved)) img.src = saved;
+      refresh();
     });
 
     // Толық экран: <dialog> фокусты ұстайды, Esc жабады; суретті басу — жақындату
@@ -457,7 +502,7 @@
           opener = this;
           lbImg.src = img.getAttribute('data-full') || img.currentSrc || img.src;
           lbImg.alt = img.alt;
-          lbCap.innerHTML = $('.ph__cap', f).innerHTML;
+          lbCap.innerHTML = $('.ph__cap', f).hidden ? '' : $('.ph__cap', f).innerHTML;
           lbStage.classList.remove('is-zoom'); lbImg.style.transform = '';
           lb.showModal();
         });

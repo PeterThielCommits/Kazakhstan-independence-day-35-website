@@ -676,8 +676,8 @@
       var fp = pathAt(folS), fa = pathAt(Math.max(0, folS - 0.01)), fb = pathAt(Math.min(1, folS + 0.01));
       var yawF = Math.atan2(-(fb[1] - fa[1]), fb[0] - fa[0]) - 0.25;
       var dy = yawF - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
-      yaw += dy * m;
-      pitch += (0.66 - pitch) * m;
+      yaw += (dy + cam.par[0]) * m;
+      pitch += (0.66 + cam.par[1] - pitch) * m;
       dist += (1.0 - dist) * m;
       ty *= 1 - m;
       tg = [fp[0] * m, CENTER[1] + (land(fp[0], fp[1]) * rise + 0.02 - CENTER[1]) * m, fp[1] * m];
@@ -827,7 +827,7 @@
     new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) { dirty = true; schedule(); } }).observe(view);
   }
   document.addEventListener('visibilitychange', function () { lastFrame = lastDraw = 0; if (!document.hidden) { dirty = true; schedule(); } });
-  reduce.addEventListener('change', function () { dirty = true; schedule(); });
+  reduce.addEventListener('change', clearParallax);
   window.addEventListener('scroll', function () { if (visible) { dirty = true; schedule(); } }, { passive: true });
   schedule();
 
@@ -866,8 +866,8 @@
       kick();
     } else if (e.pointerType === 'mouse' && !reduce.matches) {
       var r = canvas.getBoundingClientRect();
-      cam.parT[0] = ((e.clientX - r.left) / r.width - 0.5) * 0.08;
-      cam.parT[1] = ((e.clientY - r.top) / r.height - 0.5) * -0.05;
+      cam.parT[0] = ((e.clientX - r.left) / r.width - 0.5) * 0.24;
+      cam.parT[1] = ((e.clientY - r.top) / r.height - 0.5) * -0.14;
       kick();
     }
   });
@@ -880,7 +880,20 @@
   }
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  canvas.addEventListener('pointerleave', function () { cam.parT[0] = cam.parT[1] = 0; kick(); });
+  function clearParallax() {
+    cam.parT[0] = cam.parT[1] = 0;
+    kick();
+  }
+  canvas.addEventListener('pointerleave', clearParallax);
+  // The docked canvas ignores pointer events so the page stays scrollable.
+  window.addEventListener('pointermove', function (e) {
+    if (!docked || reduce.matches || e.pointerType !== 'mouse') return;
+    cam.parT[0] = (e.clientX / window.innerWidth - 0.5) * 0.48;
+    cam.parT[1] = (0.5 - e.clientY / window.innerHeight) * 0.24;
+    kick();
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', clearParallax);
+  window.addEventListener('blur', clearParallax);
   stage.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hovering = true; kick(); } });
   stage.addEventListener('pointerleave', function () { hovering = false; kick(); });
   // Қарапайым дөңгелек бетті айналдырады; жақындату тек Ctrl/⌘ немесе тачпад шымшуымен
@@ -916,6 +929,7 @@
     var want = s != null && !!dockView;
     if (want) followS = Math.max(0, Math.min(1, s));
     if (want !== docked) {
+      clearParallax();
       docked = want;
       host = docked ? dockView : view;
       if (docked) dockView.appendChild(canvas); else view.insertBefore(canvas, view.firstChild);

@@ -962,6 +962,7 @@ button { cursor: pointer; }
 .js .ph:not(.is-in) .ph__open { opacity: 0; transform: translateY(28px) rotateX(10deg) scale(.97); }
 .js .ph:not(.is-in) .ph__open img { filter: sepia(.85) saturate(.5) blur(6px); }
 .js .ph .ph__open { transition: opacity .9s var(--ease-out), transform .9s var(--ease-out), box-shadow .5s var(--ease-out); }
+.js .ph.is-in .ph__open:hover { transition-duration: .9s, .12s, .5s; }
 .js .ph .ph__open img { transition: filter 1.4s .15s var(--ease-out); }
 @media (prefers-reduced-motion: reduce) {
   .js .ph:not(.is-in) .ph__open, .js .ph:not(.is-in) .ph__open img { opacity: 1; transform: none; filter: none; }
