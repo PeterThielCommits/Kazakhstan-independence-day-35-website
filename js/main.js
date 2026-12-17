@@ -437,59 +437,138 @@
     window.addEventListener('scroll', function () { if (!phQueued) { phQueued = true; requestAnimationFrame(phParallax); } }, { passive: true });
     phParallax();
     phs.forEach(function (f) {
-      var b = f.firstElementChild;
-      b.addEventListener('pointermove', function (e) {
-        if (reduceMotion.matches || e.pointerType !== 'mouse') return;
-        var r = f.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / b.offsetHeight;
-        b.style.transform = 'rotateX(' + ((0.5 - y) * 12).toFixed(2) + 'deg) rotateY(' + ((x - 0.5) * 15).toFixed(2) + 'deg)';
-        b.style.setProperty('--gx', (x * 100).toFixed(1) + '%');
-        b.style.setProperty('--gy', (y * 100).toFixed(1) + '%');
+      const tools = $('.ph__tools', f);
+      if (!tools) return;
+      tools.hidden = false;
+      const button = $('.ph__open', f);
+      const motion = $('.ph__motion', f);
+      let x = 0, y = 0, targetX = 0, targetY = 0, frame = 0, last = 0;
+      // Measure the untransformed figure so the moving edges never retrigger hover.
+      function animate(now) {
+        const mix = 1 - Math.exp(-Math.min(64, last ? now - last : 16) / 95);
+        last = now;
+        x += (targetX - x) * mix;
+        y += (targetY - y) * mix;
+        const settled = Math.max(Math.abs(x - targetX), Math.abs(y - targetY)) < .001;
+        if (settled) { x = targetX; y = targetY; }
+        button.style.transform = x || y ? 'rotateX(' + (-y * 8) + 'deg) rotateY(' + (x * 10) + 'deg)' : '';
+        button.style.setProperty('--gx', (50 + x * 50) + '%');
+        button.style.setProperty('--gy', (50 + y * 50) + '%');
+        frame = settled ? 0 : requestAnimationFrame(animate);
+        if (settled) last = 0;
+      }
+      function aim(a, b) {
+        targetX = a; targetY = b;
+        if (!frame) frame = requestAnimationFrame(animate);
+      }
+      function center() { aim(0, 0); }
+      function enable(active) {
+        motion.setAttribute('aria-pressed', String(active));
+        if (!active) {
+          x = y = 0;
+          center();
+        }
+      }
+      enable(!reduceMotion.matches);
+      motion.onclick = () => enable(motion.getAttribute('aria-pressed') !== 'true');
+      reduceMotion.addEventListener('change', () => enable(!reduceMotion.matches));
+      f.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse' || motion.getAttribute('aria-pressed') !== 'true') return;
+        const rect = f.getBoundingClientRect();
+        const dy = (e.clientY - rect.top) / button.offsetHeight;
+        const dx = (e.clientX - rect.left) / rect.width;
+        if (dy < 0 || dy > 1 || dx < 0 || dx > 1) return center();
+        aim(dx * 2 - 1, dy * 2 - 1);
       });
-      function clearTilt() { b.style.transform = ''; }
-      b.addEventListener('pointerleave', clearTilt);
-      reduceMotion.addEventListener('change', clearTilt);
-    });
+      f.addEventListener('pointerleave', center);
+      f.addEventListener('pointercancel', center);
+      window.addEventListener('blur', center);
+      window.addEventListener('scroll', () => {
+        if (targetX || targetY) center();
+      }, { passive: true });
 
-    // A local preview is offered only after editing the archive image in DevTools.
-    phs.forEach(function (f) {
-      var img = $('img', f), cap = $('.ph__cap', f);
-      var original = img.getAttribute('src'), alt = img.alt;
-      var key = 'photo-preview:' + original;
-      var saved, panel = document.createElement('div');
-      var message = document.createElement('span');
-      var save = document.createElement('button'), reset = document.createElement('button');
-      save.type = reset.type = 'button';
-      save.textContent = 'Осы браузерде сақтау';
-      reset.textContent = 'Түпнұсқаға оралу';
-      panel.append(message, ' ', save, ' ', reset);
+      const cap = $('.ph__cap', f), editor = $('.ph__editor', f);
+      const field = $('input[type=text]', editor), file = $('input[type=file]', editor);
+      const save = $('.ph__save', f), reset = $('.ph__reset', f), status = $('[role=status]', f);
+      const original = $('img', button).getAttribute('src'), alt = $('img', button).alt;
+      const label = button.getAttribute('aria-label');
+      const key = 'photo-preview:' + original;
+      const valid = url => /^(https?:\/\/|data:image\/)/i.test(url);
+      let saved = null, revision = 0;
       function refresh() {
-        var changed = img.getAttribute('src') !== original;
-        if (!changed && !saved) panel.remove();
-        else f.append(panel);
+        const img = $('img', button);
+        if (!img) return;
+        const changed = img.getAttribute('src') !== original;
         cap.hidden = changed;
         img.alt = changed ? 'Жергілікті сурет' : alt;
-        save.hidden = !changed || img.src === saved || !img.complete || !img.naturalWidth ||
-          !/^https?:/.test(img.src);
-        message.textContent = img.complete && !img.naturalWidth ? 'Сурет жүктелмеді. Тікелей сілтемені тексеріңіз.' :
+        button.setAttribute('aria-label', changed ? 'Суретті үлкейту' : label);
+        reset.hidden = !changed && !saved;
+        save.hidden = !changed || img.src === saved || !img.complete || !img.naturalWidth || !valid(img.src);
+        status.textContent = !changed ? '' : !img.complete ? 'Жүктелуде…' :
+          !img.naturalWidth ? 'Сурет ашылмады. Тікелей сілтемені немесе файлды таңдаңыз.' :
           img.src === saved ? 'Осы браузерде сақталды.' : 'Жергілікті нұсқа';
       }
-      save.onclick = function () {
-        try { localStorage.setItem(key, img.src); }
-        catch (err) { message.textContent = 'Сақтау қолжетімсіз.'; return; }
-        saved = img.src;
+      // Chrome's Edit as HTML replaces the node. Delegate load/error to its stable parent.
+      button.addEventListener('load', refresh, true);
+      button.addEventListener('error', refresh, true);
+      new MutationObserver(() => { revision++; refresh(); }).observe(button, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['src']
+      });
+      function preview(url) {
+        const id = ++revision;
+        const probe = new Image();
+        probe.referrerPolicy = 'no-referrer';
+        status.textContent = 'Жүктелуде…';
+        probe.onload = () => {
+          if (id !== revision) return;
+          const img = $('img', button);
+          img.referrerPolicy = 'no-referrer';
+          img.src = url;
+          editor.open = false;
+        };
+        probe.onerror = () => {
+          if (id === revision) status.textContent = 'Сурет ашылмады. Суреттің өзіне сілтеме беріңіз немесе файл таңдаңыз.';
+        };
+        probe.src = url;
+      }
+      $('form', editor).onsubmit = e => {
+        e.preventDefault();
+        const url = field.value.trim();
+        if (valid(url)) preview(url);
+        else { revision++; status.textContent = 'Суреттің тікелей сілтемесін енгізіңіз.'; }
+      };
+      function readFile(blob) {
+        if (!blob) return;
+        const id = ++revision;
+        const reader = new FileReader();
+        reader.onload = () => { if (id === revision) preview(reader.result); };
+        reader.onerror = () => { if (id === revision) status.textContent = 'Файл ашылмады.'; };
+        reader.readAsDataURL(blob);
+      }
+      file.onchange = () => { readFile(file.files[0]); file.value = ''; };
+      field.onpaste = e => {
+        const blob = e.clipboardData.files[0];
+        if (blob) { e.preventDefault(); readFile(blob); }
+      };
+      save.onclick = () => {
+        const url = $('img', button).src;
+        if (!valid(url)) return;
+        try { localStorage.setItem(key, url); }
+        catch (err) { status.textContent = 'Сақтау мүмкін болмады. Кішірек файлды таңдаңыз немесе браузер жадын тексеріңіз.'; return; }
+        saved = url;
         refresh();
       };
-      reset.onclick = function () {
+      reset.onclick = () => {
+        revision++;
         try { if (saved) localStorage.removeItem(key); }
-        catch (err) { message.textContent = 'Сақтау қолжетімсіз.'; return; }
+        catch (err) { status.textContent = 'Сақтау қолжетімсіз.'; return; }
+        field.value = '';
         saved = null;
-        img.src = original;
+        $('img', button).src = original;
         refresh();
       };
-      img.addEventListener('load', refresh);
-      img.addEventListener('error', refresh);
       try { saved = localStorage.getItem(key); } catch (err) { saved = null; }
-      if (saved && /^https?:/.test(saved)) img.src = saved;
+      if (saved && valid(saved)) $('img', button).src = saved;
       refresh();
     });
 
@@ -499,6 +578,7 @@
       phs.forEach(function (f) {
         f.firstElementChild.addEventListener('click', function () {
           var img = $('img', f);
+          if (!img || !img.naturalWidth) return;
           opener = this;
           lbImg.src = img.getAttribute('data-full') || img.currentSrc || img.src;
           lbImg.alt = img.alt;
