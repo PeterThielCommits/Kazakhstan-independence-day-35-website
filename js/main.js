@@ -172,16 +172,13 @@
   var total = entries.length;
 
   // Қазақ әріптерін іздеу үшін жалпылау: «Қазақстан» = «казакстан»
-  var FOLD = { 'ә': 'а', 'қ': 'к', 'ң': 'н', 'ғ': 'г', 'ү': 'у', 'ұ': 'у', 'ө': 'о', 'һ': 'х', 'і': 'и', 'ё': 'е', 'й': 'и' };
-  function fold(s) {
-    return s.toLocaleLowerCase('kk').replace(/[әқңғүұөһіёй]/g, function (c) { return FOLD[c]; }).replace(/\s+/g, ' ').trim();
-  }
+  var fold = window.foldSearch;
   // Тек мазмұн: «Толығырақ», «Дереккөз» сияқты қызметтік сөздер әр жазбада бар, іздеуге кірмеуі керек
   var index = entries.map(function (el) {
     var yr = el.closest('.yr').getAttribute('data-year');
     var text = $$('.entry__date, .entry__cat, .entry__title, .entry__sum, .entry__body > p:not(.entry__src-label)', el)
       .map(function (n) { return n.textContent; }).join(' ');
-    return { el: el, cat: el.getAttribute('data-cat'), text: fold(yr + ' ' + text) };
+    return { el: el, cat: el.getAttribute('data-cat'), original: text.toLocaleLowerCase('kk'), text: fold(yr + ' ' + text) };
   });
 
   chips.forEach(function (chip) {
@@ -200,6 +197,7 @@
       i.el.hidden = !ok;
       if (ok) shown++;
     });
+    window.searchLinks(input, index.filter(function(i){ return !i.el.hidden; }));
     years.forEach(function (y) {
       var off = !$('.entry:not([hidden])', y);
       y.hidden = off;
@@ -477,74 +475,4 @@
       lb.addEventListener('close', function () { lbImg.removeAttribute('src'); if (opener) opener.focus(); });
     }
   }
-
-  /* ---------- Өзіңді тексер ---------- */
-  var form = $('#quiz');
-  var qs = $$('.q', form);
-  var score = $('#score');
-  var scoreT = $('#score-t');
-
-  function titleOf(id) {
-    var t = doc.getElementById(id + '-t');
-    return t ? t.textContent : '';
-  }
-  function feedback(q, right) {
-    var fb = $('.q__fb', q);
-    var id = q.getAttribute('data-target');
-    fb.textContent = '';
-    var b = doc.createElement('b');
-    b.textContent = right ? 'Дұрыс. ' : 'Қате. ';
-    fb.appendChild(b);
-    if (!right) fb.appendChild(doc.createTextNode('Дұрыс жауап: ' + q.getAttribute('data-right') + '. '));
-    fb.appendChild(doc.createTextNode(q.dataset.explanation + ' Шежіреде: '));
-    var a = doc.createElement('a');
-    a.href = '#' + id;
-    a.textContent = titleOf(id);
-    fb.appendChild(a);
-  }
-
-  form.hidden = false;
-  form.addEventListener('submit', function (e) { e.preventDefault(); });
-  // Жауап «Тексеру» түймесімен ғана қабылданады: радиотүймелерде көрсеткі пернесі таңдауды бірден өзгертеді
-  form.addEventListener('click', function (e) {
-    var btn = e.target.closest('.q__check');
-    if (!btn) return;
-    var q = btn.closest('.q');
-    if (q.classList.contains('q--done')) return;
-    var input = $('input:checked', q);
-    if (!input) { $('.q__fb', q).textContent = 'Алдымен жауапты таңдаңыз.'; return; }
-    var answer = q.getAttribute('data-answer');
-    var right = input.value === answer;
-    q.classList.add('q--done');
-    q.setAttribute('data-ok', right ? '1' : '0');
-    if (window.recordAnswer) window.recordAnswer(q, input, right);
-    $$('input', q).forEach(function (r) {
-      if (r === input) r.closest('.q__opt').classList.add(right ? 'is-right' : 'is-wrong');
-      else if (r.value === answer) r.closest('.q__opt').classList.add('is-right');
-      r.disabled = r !== input;
-    });
-    feedback(q, right);
-    q.dispatchEvent(new CustomEvent('quiz-answer', { detail: input.dataset.choice }));
-    input.focus(); // түйме жасырылады, фокус сұрақтың ішінде қалады
-
-    var done = qs.filter(function (x) { return x.classList.contains('q--done'); });
-    if (done.length === qs.length) {
-      var ok = done.filter(function (x) { return x.getAttribute('data-ok') === '1'; }).length;
-      scoreT.textContent = 'Нәтиже: ' + qs.length + ' сұрақтың ' + ok + ' дұрыс';
-      score.hidden = false;
-      $('.q__fb', q).appendChild(doc.createTextNode(' Барлық сұраққа жауап берілді: ' + ok + '/' + qs.length + '.'));
-    }
-  });
-  $('#quiz-reset').addEventListener('click', function () {
-    form.reset();
-    qs.forEach(function (q) {
-      q.classList.remove('q--done');
-      q.removeAttribute('data-ok');
-      $('.q__fb', q).textContent = '';
-      $$('.q__opt', q).forEach(function (l) { l.classList.remove('is-right', 'is-wrong'); });
-      $$('input', q).forEach(function (r) { r.disabled = false; });
-    });
-    score.hidden = true;
-    $('input', qs[0]).focus();
-  });
 })();

@@ -348,7 +348,7 @@
     if (query) search();
   });
   function route() {
-    if (['#lesson', '#assistant'].includes(location.hash)) Atlas.open(location.hash.slice(1));
+    if (['#assistant'].includes(location.hash)) Atlas.open(location.hash.slice(1));
   }
   window.addEventListener('hashchange', route);
   route();

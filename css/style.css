@@ -1539,3 +1539,52 @@ html.is-touring .go { display: none; }
 #restore { display: block; max-width: 100%; margin-top: .5rem; }
 .quiz__intro, .quiz__form { min-width: 0; }
 #restore { width: 100%; }
+
+#packages {
+  margin: auto;
+  width: min(36rem, 96vw);
+  max-height: 90dvh;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 2px solid var(--navy);
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+#packages::backdrop { background: rgb(10 32 48 / .62); }
+#packages form { float: right; }
+#packages h2 { margin-bottom: 1rem; }
+#packages section { border-top: 1px solid; padding-block: .75rem; }
+#packages progress { display: block; width: 100%; accent-color: var(--navy); }
+#packages button, .reader button {
+  color: var(--navy);
+  background: white;
+  border: 1px solid;
+  border-radius: .5rem;
+  min-height: 44px;
+  padding: .4rem .8rem;
+  margin: .25rem;
+  font: inherit;
+  cursor: pointer;
+}
+#packages [role=status] { font-weight: bold; padding-block: .5rem; }
+.search-links { display: grid; grid-column: 1 / -1; }
+.search-links a, .reader nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.reader input { max-width: 100%; }
+.reader .search { display: grid; gap: .5rem; }
+.reader .search[hidden] { display: none; }
+.reader #q { min-height: 44px; padding-inline: .6rem; font: inherit; }
+@media (prefers-contrast: more), (forced-colors: active) {
+  :root { --ink-2: #000; --line: currentColor; --line-2: currentColor; --hydro: #003853; }
+  :focus-visible { outline: 3px solid currentColor !important; outline-offset: 2px; }
+  button, input, select, textarea { border: 2px solid currentColor; }
+}
+.here__inner { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.hero__text, .hero__fig, .hero__stage { min-width: 0; }
+@media (max-width: 767px) {
+  .hero__inner { grid-template-columns: minmax(0,1fr); }
+  .hero__fig { margin-inline: calc(-1 * var(--gutter)); }
+  .hero__text, .here__inner { container-type: inline-size; }
+  .hero__years, .here__date { font-size: min(15cqi, 3.5rem); }
+  .hero__title { font-size: min(12.5cqi, 3rem); }
+}

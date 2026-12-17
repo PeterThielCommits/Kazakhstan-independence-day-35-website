@@ -277,8 +277,14 @@
     );
   }
 
-  const session = () => JSON.parse(sessionStorage.getItem('classroom') || 'null');
-  const persist = (x) => sessionStorage.setItem('classroom', JSON.stringify(x));
+  const session = () => {
+    try { return JSON.parse(sessionStorage.getItem('classroom')); }
+    catch { return null; }
+  };
+  function persist(x) {
+    try { sessionStorage.setItem('classroom', JSON.stringify(x)); }
+    catch { msg('Қойындыны жаппаңыз|Хранилище недоступно, не закрывайте вкладку|Storage unavailable, keep this tab open'); }
+  }
   let theme = 0,
     mode = 'edit',
     pos = 0,
@@ -301,7 +307,7 @@
       return;
     }
     if (!p) {
-      root.innerHTML = b('edit', back);
+      root.innerHTML = b('edit', back) + (auth?.pending ? t(waiting) + b('retry', 'Қайта жіберу|Отправить повторно|Retry sending') : '');
       return;
     }
     const online = mode === 'room',
@@ -323,6 +329,7 @@
       (screen ? b('full', '⛶ ' + t('Толық экран|Полный экран|Fullscreen')) : '') +
       '</div>';
     if (online) {
+      if (auth?.pending) html += b('retry', 'Қайта жіберу|Отправить повторно|Retry sending');
       html +=
         '<h3>' +
         room.code +
@@ -477,7 +484,7 @@
         persist(auth);
         msg(delivered);
       } else if (!auth.failed) msg('');
-      if (JSON.stringify(next) !== JSON.stringify(room)) {
+      if (pending || JSON.stringify(next) !== JSON.stringify(room)) {
         room = next;
         render();
       }
@@ -632,6 +639,7 @@
       history.replaceState(null, '', location.pathname + location.search);
       return render();
     }
+    if (k === 'retry') return sync();
     if (k === 'return') {
       mode = 'room';
       auth = session();
@@ -764,6 +772,7 @@
     if (mode === 'room') sync();
   });
   function route() {
+    if (location.hash === '#lesson') return open('lesson');
     const m = location.hash.match(/^#(join|screen)-([A-F0-9]{8})$/);
     if (m) open('lesson', { screen: m[1] === 'screen', code: m[2] });
   }

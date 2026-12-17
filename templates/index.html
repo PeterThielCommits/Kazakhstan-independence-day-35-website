@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Тәуелсіздік шежіресі: 1991–2026</title>
 <meta name="description" content="Қазақстан тәуелсіздігінің 1991–2026 жылдардағы шежіресі: күндер, кезеңдер мен оқиғалар.">
-<meta name="theme-color" content="#f3f8fa">
+<meta name="theme-color" content="#0a3d57">
+<link rel="manifest" href="manifest.webmanifest">
+<script defer src="js/offline.js"></script>
+<script defer src="js/guide.js"></script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/geologica.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
@@ -14,6 +17,7 @@
 <script src="js/relief3d.js" defer></script>
 <script src="js/language.js" defer></script>
 <script src="js/storage.js" defer></script>
+<script defer src="js/quiz.js"></script>
 <script src="js/main.js" defer></script>
 <script src="js/models3d.js" defer></script>
 <script src="js/lab.js" defer></script>
@@ -22,6 +26,7 @@
 <script defer src="js/course.js"></script>
 <script defer src="js/study.js"></script>
 <script defer src="js/series.js"></script>
+<script id="titles" type="application/json">@@titles@@</script>
 <script defer src="js/atlas.js"></script>
 <script defer src="js/statistics.js"></script>
 <script defer src="js/family.js"></script>
@@ -89,6 +94,7 @@
         <button class="btn btn--ghost" id="lesson" data-tool="lesson" type="button">Сабақ құру</button>
         <button class="btn btn--ghost" id="assistant" data-tool="assistant" type="button">Дереккөздер бойынша көмекші</button>
         <button class="btn btn--ghost" data-tool="museum" type="button">Музей</button>
+        <button hidden type="button" class="btn btn--ghost" id="offline">Офлайн</button>
         <button class="btn btn--ghost hero__tour" type="button" id="tour-start" aria-controls="tour" hidden>Жылдам шолу<span class="hero__tour-t">1 минут</span></button>
       </div>
     </div>
