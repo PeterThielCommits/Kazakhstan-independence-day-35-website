@@ -38,10 +38,11 @@
   // Бағдарламалық рендерер (видеокартасыз) — жеңіл сапа: пісіру мен кадр процессорда жүреді
   var dbg = gl.getExtension('WEBGL_debug_renderer_info');
   var soft = /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+  var economy = false, fast = 0, selected = false;
   var hiq = !small && !lowMem && !soft && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096;
-  var TW = hiq ? 2048 : 1024, TH = TW * 5 / 8;   // биіктік картасы
+  var TW = soft ? 512 : hiq ? 2048 : 1024, TH = TW * 5 / 8;   // биіктік картасы
   var SW = TW / 2, SH = TH / 2;                  // көлеңке мен AO картасы
-  var GX = hiq ? 641 : 321, GZ = (GX - 1) * 5 / 8 + 1; // тор төбелері
+  var GX = soft ? 129 : hiq ? 641 : 321, GZ = (GX - 1) * 5 / 8 + 1; // тор төбелері
 
   /* ---------- Матрица көмекшілері (бағанамен) ---------- */
   function norm3(v) { var l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
@@ -554,13 +555,15 @@
     io0.observe(view);
   } else start();
 
-  function start() {
-  try {
+  function initialize() {
     bake();
     P.terrain = program(TERRAIN_VS, TERRAIN_FS);
     P.wall = program(WALL_VS, WALL_FS);
     P.lit = program(LIT_VS, LIT_FS);
     buildGeometry();
+  }
+  function start() {
+  try { initialize();
   } catch (err) {
     if (window.console) console.warn('Relief3D: WebGL рельефі жиналмады, SVG нұсқасы қолданылады', err);
     return;
@@ -613,7 +616,7 @@
   /* ---------- Кадр ---------- */
   var t0 = performance.now(), dirty = true, raf = 0, visible = true, ready = false, lost = false;
   var docked = false, followS = 0, folS = 0, folAmt = 0, host = view;
-  var swayAmp = 1, lastFrame = 0, smoothDist = 0, smoothTy = 0, lastDraw = 0, slow = 0, idleGap = 30;
+  var swayAmp = 0, lastFrame = 0, smoothDist = 0, smoothTy = 0, lastDraw = 0, slow = 0;
   var INTRO = { rise: 1500, draw: 2000, delay: 500 };
   function ease(x) { x = Math.min(1, Math.max(0, x)); return 1 - Math.pow(1 - x, 3); }
   function interacting() {
@@ -627,7 +630,7 @@
   }
 
   function draw(now) {
-    var animated = !reduce.matches;
+    var animated = !reduce.matches && !soft;
     var t = animated ? (now - t0) / 1000 : 2.0;
     var rise = 1, prog = 1;
     if (animated && now - t0 < INTRO.rise + INTRO.draw) {
@@ -653,7 +656,7 @@
     cam.par[1] = ease1(cam.par[1], cam.parT[1], animated ? fk(0.08) : 1, 2e-4);
     var intro = animated ? (1 - ease((now - t0) / 2400)) * -0.3 : 0;
     // Тербелу меңзер карта үстінде болғанда не басқарған кезде бәсеңдейді: жазуларды басу оңай болуы үшін
-    swayAmp = ease1(swayAmp, animated && !drag && !pinch && !hovering && focusIdx < 0 ? 1 : 0, animated ? fk(0.06) : 1, 0.003);
+    swayAmp = ease1(swayAmp, 0, animated ? fk(0.06) : 1, 0.003);
     var sway = 0.05 * swayAmp * Math.sin(t * 0.32);
     var sc = scrollTilt();
     var yaw = cam.yaw + cam.par[0] + sway + intro + sc * 0.35;
@@ -665,16 +668,16 @@
     smoothDist = ease1(smoothDist, fit.dist, animated ? fk(0.12) : 1, 2e-4); smoothTy = ease1(smoothTy, fit.ty, animated ? fk(0.12) : 1, 2e-4);
     var dist = smoothDist * cam.zoom, ty = smoothTy * Math.min(1, cam.zoom), tg = CENTER;
     // Шежіре бойымен ұшу: камера жолдың ағымдағы жылына жақындап, жолды солдан оңға қарай көрсетеді
-    folAmt = ease1(folAmt, docked ? 1 : 0, animated ? fk(0.05) : 1, 1e-3);
+    folAmt = ease1(folAmt, docked || selected ? 1 : 0, animated ? fk(0.05) : 1, 1e-3);
     folS = ease1(folS, followS, animated ? fk(0.08) : 1, 1e-4);
-    var following = folAmt !== (docked ? 1 : 0) || folS !== followS;
+    var following = folAmt !== (docked || selected ? 1 : 0) || folS !== followS;
     if (folAmt > 0) {
       var m = folAmt * folAmt * (3 - 2 * folAmt);
       var fp = pathAt(folS), fa = pathAt(Math.max(0, folS - 0.01)), fb = pathAt(Math.min(1, folS + 0.01));
       var yawF = Math.atan2(-(fb[1] - fa[1]), fb[0] - fa[0]) - 0.25;
       var dy = yawF - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
-      yaw += dy * m;
-      pitch += (0.66 - pitch) * m;
+      yaw += (dy + cam.par[0]) * m;
+      pitch += (0.66 + cam.par[1] - pitch) * m;
       dist += (1.0 - dist) * m;
       ty *= 1 - m;
       tg = [fp[0] * m, CENTER[1] + (land(fp[0], fp[1]) * rise + 0.02 - CENTER[1]) * m, fp[1] * m];
@@ -741,8 +744,12 @@
       var cb = clipOf(VP, p[0], p[1] * rise, p[2]);
       pts[y] = { x: x, y: yy, bx: (cb[0] + 1) / 2 * cw, by: (1 - cb[1]) / 2 * ch, vis: inFrame && !occluded(p[0], py, p[2], rise) };
     });
-    // бүйір картада су мен тербеліс тоқтайды: кадр тек камера жылжығанда салынады, бет айналдыру жеңіл қалады
-    return (animated && !docked) || interacting() || settling || focusing || following;
+    if (API.studyYears) API.studyYears.forEach(function (year) {
+      var v = pathAt((year - 1991) / 35);
+      var projected = clipOf(VP, v[0], land(v[0], v[1]) * rise, v[1]);
+      pts[year + '-study'] = { x: (1 + projected[0]) * cw / 2, y: (1 - projected[1]) * ch / 2 };
+    });
+    return (animated && !ready) || interacting() || cam.par[0] !== cam.parT[0] || cam.par[1] !== cam.parT[1] || settling || focusing || following;
   }
 
   function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -750,13 +757,13 @@
     raf = 0;
     if (!(visible || docked) || document.hidden || lost) return;
     var busy = interacting();
-    // Баяу қозғалыс (су, бұлт көлеңкесі) үшін 30 кадр/с жеткілікті; басқарғанда — толық жиілік.
-    // Бүйір картада ~20 кадр/с: бет айналдыру үшін кадр уақыты босайды
-    var gap = docked ? Math.max(idleGap, 48) : idleGap;
-    if (!busy && now - lastDraw < gap) { schedule(); return; }
-    if (lastDraw && !busy && !docked) {
-      if (now - lastDraw > idleGap + 25) slow++; else slow = Math.max(0, slow - 1);
-      if (slow > 60) { slow = 0; if (idleGap < 60) idleGap = 60; else if (dpr > dprMin) { dpr = Math.max(dprMin, dpr - 0.25); resize(); } }
+    // Баяу құрылғыда сапаны тез азайтып, тек тұрақты жиілікте көтеру.
+    var dt = now - lastDraw;
+    if (lastDraw && (busy || soft) && dt < 1000 && !economy) {
+      slow = dt > 38 ? slow + 1 : 0;
+      fast = dt < 19 ? fast + 1 : 0;
+      if (slow >= (soft ? 3 : 8) && dpr > dprMin) { slow = 0; dpr = Math.max(dprMin, dpr - .25); resize(); }
+      if (fast >= 120) { fast = 0; dpr = Math.min(pickDpr(), dpr + .25); resize(); }
     }
     lastDraw = now;
     var again;
@@ -767,10 +774,10 @@
   var dprMin = 1;
   function pickDpr() {
     var native = window.devicePixelRatio || 1;
-    var d = Math.min(native, soft ? 1 : 2);
+    var d = Math.min(native, economy ? 0.65 : soft ? .7 : small ? 1.5 : 2);
     var cap = Math.sqrt(4.6e6 / Math.max(1, cw * ch));   // жад пен жылдамдық шегі: ~4.6 Мпкс
-    dprMin = Math.min(d, 1.25);
-    return Math.max(Math.min(d, cap), Math.min(1, native));
+    dprMin = Math.min(d, soft ? .5 : 1);
+    return Math.min(d, cap);
   }
   function resize() {
     var r = host.getBoundingClientRect();
@@ -797,7 +804,20 @@
   stage.classList.add('is-3d');
   API.active = true;
   API.initMs = performance.now() - tStart;
-  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); fallback(); });
+  API.select = function (year) {
+    if (!year) return resetView();
+    selected = true; followS = (year - 1991) / 35; cam.vy = 0; kick();
+  };
+  var initial = document.querySelector('#relief-event');
+  if(initial && initial.value) API.select(+initial.value.slice(2,6));
+  API.economy = function (value) { economy = value; onResize(); };
+  canvas.addEventListener('webglcontextrestored', function () {
+    try {
+      initialize(); lost = false; API.active = true;
+      stage.classList.add('is-3d'); onResize(); kick();
+    } catch (err) { fallback(); }
+  });
+  canvas.addEventListener('webglcontextlost' , function (e) { e.preventDefault(); fallback(); });
 
   if ('ResizeObserver' in window) {
     var ro = new ResizeObserver(onResize); ro.observe(view);
@@ -806,14 +826,15 @@
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) { dirty = true; schedule(); } }).observe(view);
   }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { dirty = true; schedule(); } });
-  reduce.addEventListener('change', function () { dirty = true; schedule(); });
+  document.addEventListener('visibilitychange', function () { lastFrame = lastDraw = 0; if (!document.hidden) { dirty = true; schedule(); } });
+  reduce.addEventListener('change', clearParallax);
   window.addEventListener('scroll', function () { if (visible) { dirty = true; schedule(); } }, { passive: true });
   schedule();
 
   /* ---------- Басқару: сүйреу, екі саусақпен жақындату, Ctrl + дөңгелек, түймелер ---------- */
   function kick() { dirty = true; schedule(); }
   canvas.addEventListener('pointerdown', function (e) {
+    selected = false;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* тіркеу міндетті емес */ }
@@ -845,8 +866,8 @@
       kick();
     } else if (e.pointerType === 'mouse' && !reduce.matches) {
       var r = canvas.getBoundingClientRect();
-      cam.parT[0] = ((e.clientX - r.left) / r.width - 0.5) * 0.08;
-      cam.parT[1] = ((e.clientY - r.top) / r.height - 0.5) * -0.05;
+      cam.parT[0] = ((e.clientX - r.left) / r.width - 0.5) * 0.24;
+      cam.parT[1] = ((e.clientY - r.top) / r.height - 0.5) * -0.14;
       kick();
     }
   });
@@ -859,17 +880,32 @@
   }
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  canvas.addEventListener('pointerleave', function () { cam.parT[0] = cam.parT[1] = 0; kick(); });
+  function clearParallax() {
+    cam.parT[0] = cam.parT[1] = 0;
+    kick();
+  }
+  canvas.addEventListener('pointerleave', clearParallax);
+  // The docked canvas ignores pointer events so the page stays scrollable.
+  window.addEventListener('pointermove', function (e) {
+    if (!docked || reduce.matches || e.pointerType !== 'mouse') return;
+    cam.parT[0] = (e.clientX / window.innerWidth - 0.5) * 0.48;
+    cam.parT[1] = (0.5 - e.clientY / window.innerHeight) * 0.24;
+    kick();
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', clearParallax);
+  window.addEventListener('blur', clearParallax);
   stage.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hovering = true; kick(); } });
   stage.addEventListener('pointerleave', function () { hovering = false; kick(); });
   // Қарапайым дөңгелек бетті айналдырады; жақындату тек Ctrl/⌘ немесе тачпад шымшуымен
   canvas.addEventListener('wheel', function (e) {
+    if (e.ctrlKey || e.metaKey) selected = false;
     if (!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     cam.zoomT *= Math.exp(e.deltaY * 0.0025);
     kick();
   }, { passive: false });
   function resetView() {
+    selected = false;
     cam.yawT = YAW0 + Math.round((cam.yaw - YAW0) / (2 * Math.PI)) * 2 * Math.PI;
     cam.pitchT = PITCH0; cam.zoomT = 1; cam.vy = 0; kick();
   }
@@ -878,7 +914,7 @@
     var b = e.target.closest('.r3d-btn');
     if (!b) return;
     var act = b.getAttribute('data-act');
-    cam.vy = 0;
+    selected = false; cam.vy = 0;
     if (act === 'left') cam.yawT += Math.PI / 6;
     else if (act === 'right') cam.yawT -= Math.PI / 6;
     else if (act === 'in') cam.zoomT /= 1.25;
@@ -893,9 +929,11 @@
     var want = s != null && !!dockView;
     if (want) followS = Math.max(0, Math.min(1, s));
     if (want !== docked) {
+      clearParallax();
       docked = want;
       host = docked ? dockView : view;
       if (docked) dockView.appendChild(canvas); else view.insertBefore(canvas, view.firstChild);
+      if (!docked && selected && initial && initial.value) followS = (+initial.value.slice(2,6)-1991)/35;
       if (docked && !folAmt) folS = followS;
       onResize();
     }
