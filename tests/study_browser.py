@@ -85,8 +85,12 @@ with sync_playwright() as p:
         a.reload();page(7)
         assert a.locator('#study .result').count()==1
         assert a.locator('.entry').count()==55
-        assert not errors,errors
+        if os.getenv('GL'):
+            # Direct links defer WebGL until the stage comes into view.
+            a.locator('#stage').scroll_into_view_if_needed()
+            a.wait_for_function('Relief3D.active')
         webgl=a.evaluate('Relief3D.active')
+        assert not errors,errors
         assert webgl==bool(os.getenv('GL'))
         print(lang,w,'offline OK, WebGL',webgl,flush=True)
         ctx.close()

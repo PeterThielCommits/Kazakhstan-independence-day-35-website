@@ -11,11 +11,11 @@ print(out,b.version,flush=True)
 errors=[]
 t.on('pageerror',lambda e: errors.append(str(e)))
 t.on('response',lambda r:errors.append(r.url) if r.status>=400 else None)
-t.add_init_script("""window.metrics={lcp:0,cls:0,events:[]};
+t.add_init_script("""window.metrics={lcp:0,cls:0,events:{}};
 for(const type of ['largest-contentful-paint','layout-shift','event'])new PerformanceObserver(l=>l.getEntries().forEach(e=>{
  if(type==='largest-contentful-paint')metrics.lcp=e.startTime;
  if(type==='layout-shift'&&!e.hadRecentInput)metrics.cls+=e.value;
- if(type==='event'&&e.interactionId)metrics.events.push(e.duration)
+ if(type==='event'&&e.interactionId)metrics.events[e.interactionId]=Math.max(metrics.events[e.interactionId]||0,e.duration)
 })).observe({type,buffered:true,durationThreshold:16})
 window.draws=0;const old=WebGL2RenderingContext.prototype.drawArrays;
 WebGL2RenderingContext.prototype.drawArrays=function(...args){draws++;return old.apply(this,args)}""")
@@ -47,7 +47,10 @@ def restore(selector):
     t.wait_for_selector(selector)
 restore('.relief3d')
 assert ev('Relief3D.active')
-print('idle, zoom, restore',ev('metrics'),flush=True)
+metrics=ev('metrics')
+events=sorted(metrics.pop('events').values(),reverse=True)
+print('idle, zoom, restore',metrics,'recorded interactions',len(events),
+      'lab INP (ms)',events[len(events)//50] if events else 'n/a',flush=True)
 cdp=t.context.new_cdp_session(t)
 def memory():
     cdp.send('HeapProfiler.collectGarbage')
