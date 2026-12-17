@@ -23,7 +23,7 @@ with sync_playwright() as p:
         language=['kk','ru','en'][lang]
         a.goto(url+(language+'.html' if lang else ''))
         if lang:
-            a.locator('a[href*="study-lang"]').click()
+            a.locator('a[href*="study-lang"][href$="#study"]').click()
         else:
             a.locator('#study-start').click()
         a.wait_for_selector(f'#study[lang="{language}"]')

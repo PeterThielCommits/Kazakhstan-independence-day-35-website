@@ -112,9 +112,9 @@
     answer = {},
     result = null;
   const lesson = () => state.lesson || [];
-  register('lesson', () => {
+  Atlas.lessonCases = (target) => {
     const ids = lesson();
-    root.innerHTML =
+    target.innerHTML =
       '<p>' +
       t(
         'Осы құрылғыдағы сабақ. Істерді ретімен таңдаңыз.|Локальный урок. Выберите дела в порядке прохождения.|Local lesson. Select cases in teaching order.',
@@ -131,8 +131,9 @@
         )
         .join('') +
       ids.map((id, j) => b('run' + id, j + 1 + ' → ' + (id + 1))).join(' ');
-    root.onclick = (e) => {
-      let k = e.target.dataset.do;
+    target.onclick = (e) => {
+      e.stopPropagation();
+      const k = e.target.dataset.do;
       if (!k) return;
       if (k.startsWith('run')) open('detective', +k.slice(3));
       else {
@@ -141,7 +142,7 @@
         open('lesson');
       }
     };
-  });
+  };
   register('detective', (arg) => {
     if (Number.isInteger(arg)) {
       i = arg;
