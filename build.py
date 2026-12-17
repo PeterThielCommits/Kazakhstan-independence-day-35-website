@@ -132,6 +132,6 @@ if __name__=='__main__':
     copyfile('study-worker.js',public/'study-worker.js')
     for folder in ('assets','css','js'):
         for asset in Path(folder).rglob('*'):
-            if asset.suffix.lower() in {'.js','.css','.woff2','.svg','.jpg','.webp','.png'} and asset.is_file():
+            if asset.suffix.lower() in {'.js','.css','.woff2','.svg','.jpg','.webp','.png','.glb','.usdz'} and asset.is_file():
                 (public/asset).parent.mkdir(parents=True,exist_ok=True)
                 copyfile(asset,public/asset)
